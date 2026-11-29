@@ -505,6 +505,7 @@ export const APP_JS = String.raw`
   function toggleSide(){
     layout.classList.add('anim');    // slid when the reader asks, never on load
     var on = !layout.classList.contains('collapsed');
+    if (on) closeSettings(true);
     setSide(on);
     keep('collapsed', on ? '1' : '');
     schedulePlace();
@@ -544,8 +545,10 @@ export const APP_JS = String.raw`
       return;
     }
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === '/' && search){ e.preventDefault(); search.focus(); }
     if (e.key === '[') toggleSide();
+    if (e.key === ',') setOpen ? closeSettings() : openSettings();
   });
 
   function sync(){
@@ -616,7 +619,7 @@ export const APP_JS = String.raw`
 
   function paintCount(){
     var n = document.getElementById('cmt-n');
-    if (n) n.textContent = comments.length;
+    if (n) n.textContent = comments.length ? comments.length + ' written' : 'none yet';
   }
 
   function toast(msg){
@@ -1285,21 +1288,25 @@ export const APP_JS = String.raw`
     n.classList.add('dc-changed');
   }
 
-  /* ---------------- settings ----------------
-     The panel changes the page as the reader moves a control, so the effect is
-     judged on the documents themselves. Keeping a change is not the page's to
-     do - a page opened from its file cannot write the project's config - so it
-     hands the settings to whoever can: lowkey-doc --watch sets app.save. */
+  /* ---------------- settings ---------------- */
 
+  var side = document.querySelector('.side');
+  var docsPage = document.getElementById('side-docs');
   var setBox = document.getElementById('settings');
   var setBtn = document.getElementById('settings-btn');
-  var setVeil = document.getElementById('settings-veil');
+  var setMargins = document.getElementById('set-margins');
   var setMarginIn = document.getElementById('set-margin');
-  var setMarginVal = document.getElementById('set-margin-val');
+  var setRuler = document.getElementById('set-ruler');
+  var setPx = document.getElementById('set-margin-px');
+  var setPxNarrow = document.getElementById('set-margin-ro');
   var setMarginAuto = document.getElementById('set-margin-auto');
+  var MIN = Number(setMarginIn.min), MAX = Number(setMarginIn.max);
   var setStatus = document.getElementById('settings-status');
+  var setNote = document.getElementById('set-note');
+  var guide = document.getElementById('mguide');
   var settings = { margin: CFG.margin == null ? null : CFG.margin };
   var saveTimer = 0, saved = JSON.stringify(settings);
+  var setOpen = false, borrowed = false, back = null, navTop = 0;
 
   function applyMargin(px){
     var root = document.documentElement;
@@ -1309,20 +1316,155 @@ export const APP_JS = String.raw`
     schedulePlace();
   }
 
+  function textEdges(){
+    var col = main.querySelector('.doc') || main.querySelector('.head') || main.querySelector('.empty');
+    if (!col) return null;
+    var r = col.getBoundingClientRect(), cs = getComputedStyle(col);
+    if (!r.width) return null;
+    var a = main.getBoundingClientRect();
+    return { area: a.left, areaRight: a.right,
+      left: r.left + (parseFloat(cs.paddingLeft) || 0), right: r.right - (parseFloat(cs.paddingRight) || 0) };
+  }
   // the room there is now, from the edge of the reading area to the text
   function marginNow(){
-    var col = main.querySelector('.doc') || main.querySelector('.head') || main.querySelector('.empty');
-    if (!col) return Number(setMarginIn.min);
-    var pad = parseFloat(getComputedStyle(col).paddingLeft) || 0;
-    return Math.round(col.getBoundingClientRect().left - main.getBoundingClientRect().left + pad);
+    var t = textEdges();
+    if (t) return Math.round(t.left - t.area);
+    var g = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gutter'));
+    return Math.max(MIN, Math.round(g) || 0);
   }
+  function clampPx(px){ return Math.max(MIN, Math.min(MAX, px)); }
 
   function showSettings(){
     var auto = settings.margin == null;
-    setMarginIn.value = auto ? marginNow() : settings.margin;
-    setMarginVal.textContent = auto ? 'Automatic · ' + setMarginIn.value + ' px' : settings.margin + ' px';
-    setMarginAuto.disabled = auto;
+    var px = auto ? marginNow() : settings.margin;
+    var said = px + ' pixels' + (auto ? ', automatic' : '');
+    setMarginIn.value = px;
+    setRuler.style.setProperty('--p', (clampPx(px) - MIN) / (MAX - MIN));
+    setRuler.classList.toggle('fixed', !auto);
+    setMarginIn.setAttribute('aria-valuetext', said);
+    if (!typing) setPx.value = px;
+    setPx.classList.toggle('auto', auto);
+    setPx.setAttribute('aria-valuenow', px);
+    setPx.setAttribute('aria-valuetext', said);
+    setPxNarrow.textContent = auto ? 'Automatic' : px + ' px';
+    setMarginAuto.setAttribute('aria-checked', auto ? 'true' : 'false');
+    drawGuide();
   }
+
+  var typing = false, typeTimer = 0, selectOnUp = false;
+  function setMargin(px){
+    if (px === settings.margin) return showSettings();
+    settings.margin = px;
+    changed();
+  }
+  function takeTyped(final){
+    clearTimeout(typeTimer);
+    var n = parseInt(setPx.value, 10);
+    if (!final && !(n >= MIN && n <= MAX)) return;
+    typing = false;
+    if (isNaN(n)) showSettings(); else setMargin(clampPx(n));
+  }
+  setPx.addEventListener('input', function(){
+    var digits = setPx.value.replace(/\D/g, '');
+    if (digits !== setPx.value) setPx.value = digits;
+    typing = true;
+    clearTimeout(typeTimer);
+    typeTimer = setTimeout(function(){ takeTyped(false); }, 400);
+  });
+  setPx.addEventListener('keydown', function(e){
+    if (e.key === 'Enter' && typing){ takeTyped(true); setPx.select(); }
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    var n = typing ? parseInt(setPx.value, 10) : NaN;
+    if (isNaN(n)) n = settings.margin == null ? marginNow() : settings.margin;
+    typing = false;
+    clearTimeout(typeTimer);
+    setMargin(clampPx(n + (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 10 : 1)));
+    setPx.select();
+  });
+  setPx.addEventListener('blur', function(){ if (typing) takeTyped(true); });
+  // a click into the field selects it to type over; the click's mouseup would clear that
+  setPx.addEventListener('mousedown', function(){ selectOnUp = document.activeElement !== setPx; });
+  setPx.addEventListener('mouseup', function(e){ if (selectOnUp) e.preventDefault(); selectOnUp = false; });
+  setPx.addEventListener('focus', function(){ setPx.select(); });
+
+  var GAP = 4, SHORTEST = 32, ACROSS = '.head,.diagram,.table-wrap';
+  var guideHover = false, onGuide = false, dragEdge = '', segs = [];
+  var guideMeasure = guide.querySelector('b'), guideN = document.getElementById('mguide-n');
+
+  function openRuns(x, h){
+    var cuts = bar.classList.contains('show') ? [[0, bar.getBoundingClientRect().bottom + 6]] : [];
+    [].forEach.call(main.querySelectorAll(ACROSS), function(el){
+      var r = el.getBoundingClientRect();
+      if (r.left < x && r.right > x && r.bottom > 0 && r.top < h) cuts.push([r.top - 10, r.bottom + 10]);
+    });
+    cuts.sort(function(a, b){ return a[0] - b[0]; });
+    var runs = [], y = 0;
+    cuts.forEach(function(c){ if (c[0] > y) runs.push([y, c[0]]); y = Math.max(y, c[1]); });
+    if (y < h) runs.push([y, h]);
+    return runs.filter(function(r){ return r[1] - r[0] >= SHORTEST; });
+  }
+  function longest(runs){ return runs.reduce(function(a, b){ return b[1] - b[0] > a[1] - a[0] ? b : a; }, [0, 0]); }
+  function drawGuide(){
+    var t = setOpen && textEdges();
+    guide.hidden = !t;
+    if (!t) return;
+    var a = document.activeElement;
+    var hot = guideHover || onGuide || !!dragEdge || (setMargins.contains(a) && a.matches(':focus-visible'));
+    guide.classList.toggle('hot', hot);
+    var h = innerHeight, n = 0, lx = Math.round(t.left) - GAP - 1, rx = Math.round(t.right) + GAP;
+    var left = openRuns(lx, h), right = openRuns(rx, h), run = longest(left);
+    [['l', lx, left, run], ['r', rx, right, longest(right)]].forEach(function(g){
+      g[2].forEach(function(r){
+        var i = segs[n++] || (segs[n - 1] = guide.insertBefore(document.createElement('i'), guideMeasure));
+        i.setAttribute('data-edge', g[0]);
+        i.className = r === g[3] ? 'grip' : '';
+        i.style.cssText = 'left:' + g[1] + 'px;top:' + r[0] + 'px;height:' + (r[1] - r[0]) + 'px';
+      });
+    });
+    for (var k = n; k < segs.length; k++) segs[k].style.cssText = 'display:none';
+    guideMeasure.style.cssText = !run[1] ? 'display:none'
+      : 'left:' + t.area + 'px;width:' + (lx - t.area) + 'px;top:' + Math.round((run[0] + run[1]) / 2) + 'px';
+    guideN.textContent = Math.round(t.left - t.area) + ' px';
+  }
+  var guideFrame = 0;
+  function redrawGuide(){
+    if (!setOpen || guideFrame) return;
+    guideFrame = requestAnimationFrame(function(){ guideFrame = 0; drawGuide(); });
+  }
+  addEventListener('scroll', redrawGuide, { passive: true });
+  bar.addEventListener('transitionend', redrawGuide);
+  setMargins.addEventListener('pointerenter', function(){ guideHover = true; drawGuide(); });
+  setMargins.addEventListener('pointerleave', function(){ guideHover = false; drawGuide(); });
+  setMargins.addEventListener('focusin', drawGuide);
+  setMargins.addEventListener('focusout', function(){ setTimeout(drawGuide); });
+  guide.addEventListener('pointerover', function(e){ if (e.target.tagName === 'I'){ onGuide = true; drawGuide(); } });
+  guide.addEventListener('pointerout', function(e){ if (e.target.tagName === 'I'){ onGuide = false; drawGuide(); } });
+  guide.addEventListener('pointerdown', function(e){
+    var edge = e.target.getAttribute('data-edge');
+    if (!edge || e.button !== 0) return;
+    e.preventDefault();
+    dragEdge = edge;
+    document.documentElement.classList.add('mg-drag');
+    drawGuide();
+  });
+  addEventListener('pointermove', function(e){
+    if (!dragEdge) return;
+    var t = textEdges();
+    if (!t) return;
+    var px = dragEdge === 'l' ? e.clientX + GAP - t.area : t.areaRight - e.clientX + GAP;
+    px = clampPx(Math.round(px / 4) * 4);
+    if (px !== settings.margin) setMargin(px);
+  });
+  function endDrag(){
+    if (!dragEdge) return;
+    dragEdge = '';
+    document.documentElement.classList.remove('mg-drag');
+    drawGuide();
+  }
+  addEventListener('pointerup', endDrag);
+  addEventListener('pointercancel', endDrag);
+  addEventListener('resize', function(){ if (setOpen) showSettings(); });
 
   /* The theme is the reader's own, like the comments switch: kept in this
      browser, never written to the project. The project's (CFG.theme) is what
@@ -1343,8 +1485,7 @@ export const APP_JS = String.raw`
       b.setAttribute('aria-checked', on ? 'true' : 'false');
       b.tabIndex = on ? 0 : -1;
     });
-    setThemeVal.textContent = t !== 'system' ? ''
-      : 'Now ' + (lightOs && lightOs.matches ? 'light' : 'dark');
+    setThemeVal.textContent = (lightOs && lightOs.matches ? 'light' : 'dark') + ' now';
   }
   function applyTheme(){
     document.documentElement.setAttribute('data-theme', themeChosen());
@@ -1368,64 +1509,118 @@ export const APP_JS = String.raw`
   });
   // the computer switching between light and dark, and a pick made in another tab
   if (lightOs){
-    var osChanged = function(){ if (themeChosen() === 'system') applyTheme(); };
+    var osChanged = function(){ if (themeChosen() === 'system') applyTheme(); else showTheme(); };
     if (lightOs.addEventListener) lightOs.addEventListener('change', osChanged);
     else if (lightOs.addListener) lightOs.addListener(osChanged);
   }
   window.addEventListener('storage', function(e){ if (e.key === NS + ':theme') applyTheme(); });
   showTheme();
 
-  function status(html, bad){
-    setStatus.className = 'settings-foot' + (bad ? ' bad' : '');
+  function status(html, kind, note){
+    setStatus.className = 'set-where' + (kind ? ' ' + kind : '');
     setStatus.innerHTML = html;
+    setNote.className = 'set-note' + (kind === 'bad' ? ' bad' : '');
+    setNote.innerHTML = note || '';
+    setNote.hidden = !note;
   }
+  // a page opened from its file cannot write the project's config, so only
+  // lowkey-doc --watch sets app.save
   function idleStatus(){
-    status(app.save ? 'Margins are saved to the project, in <code>docs.config.json</code>.'
-      : 'Margins are a preview here: a page opened from its file cannot change the project. ' +
-        'Run <code>lowkey-doc --watch</code> to save them.');
+    if (app.save) return status('<code>docs.config.json</code>');
+    status('Preview only', '', JSON.stringify(settings) === saved ? ''
+      : 'Gone on reload.<br>Run <code>lowkey-doc --watch</code> to keep it.');
   }
 
   function changed(){
     applyMargin(settings.margin);
     showSettings();
-    if (!app.save) return;
+    if (!app.save) return idleStatus();
     clearTimeout(saveTimer);
     status('Saving…');
-    // a slider sends a value for every step; the project is written once it rests
-    saveTimer = setTimeout(function(){
-      var sent = JSON.stringify(settings);
-      if (sent === saved) return idleStatus();
-      app.save(JSON.parse(sent)).then(function(){
-        saved = sent;
-        status('Saved to <code>docs.config.json</code>.');
-      }, function(err){
-        status('Not saved: ' + escText(err && err.message || err), true);
+    saveTimer = setTimeout(save, 450);
+  }
+  function save(){
+    var sent = JSON.stringify(settings);
+    if (sent === saved) return idleStatus();
+    status('Saving…');
+    app.save(JSON.parse(sent)).then(function(){
+      saved = sent;
+      if (JSON.stringify(settings) === sent) status('Saved', 'ok');
+    }, function(err){
+      if (JSON.stringify(settings) !== sent) return;
+      status('Not saved<button class="set-retry" id="set-retry" type="button">Retry</button>', 'bad',
+        escText(err && err.message || err));
+      document.getElementById('set-retry').addEventListener('click', function(){
+        save();
+        setMarginIn.focus({ preventScroll: true });
       });
-    }, 450);
+    });
   }
   function escText(s){ return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
 
+  function turnTo(toSettings){
+    if (toSettings) navTop = nav.scrollTop;
+    side.classList.add('paging');
+    docsPage.hidden = toSettings;
+    setBox.hidden = !toSettings;
+    if (!toSettings) nav.scrollTop = navTop;
+    setBtn.setAttribute('aria-expanded', toSettings ? 'true' : 'false');
+    setBtn.title = toSettings ? 'Back to the documents  Esc' : 'Settings  ,';
+  }
+
   function openSettings(){
+    if (setOpen) return;
+    setOpen = true;
+    back = document.activeElement;
+    borrowed = layout.classList.contains('collapsed');
+    if (borrowed){
+      layout.classList.add('anim');
+      setSide(false);
+      schedulePlace();
+      // the margin is measured again once the sidebar has slid out (.28s)
+      setTimeout(showSettings, 320);
+    }
+    turnTo(true);
+    showTheme();
     showSettings();
     idleStatus();
-    setBox.hidden = setVeil.hidden = false;
-    setBtn.setAttribute('aria-expanded', 'true');
-    showTheme();
-    (themeBtns.filter(function(b){ return b.tabIndex === 0; })[0] || setMarginIn).focus();
+    (themeBtns.filter(function(b){ return b.tabIndex === 0; })[0] || setMarginIn).focus({ preventScroll: true });
   }
-  function closeSettings(){ setBox.hidden = setVeil.hidden = true; setBtn.setAttribute('aria-expanded', 'false'); }
+  function closeSettings(keepSide){
+    if (!setOpen) return;
+    setOpen = false;
+    guideHover = onGuide = false;
+    typing = false;
+    clearTimeout(typeTimer);
+    endDrag();
+    drawGuide();
+    var wasIn = setBox.contains(document.activeElement), lent = borrowed;
+    borrowed = false;
+    turnTo(false);
+    if (keepSide) return;
+    if (lent){
+      layout.classList.add('anim');
+      setSide(true);
+      schedulePlace();
+      if (!wasIn) return;
+      if (back && back.isConnected && back !== document.body && !side.contains(back)) back.focus({ preventScroll: true });
+      else document.activeElement.blur();
+    } else if (wasIn || document.activeElement === document.body) setBtn.focus();
+  }
 
-  setBtn.addEventListener('click', function(){ if (setBox.hidden) openSettings(); else closeSettings(); });
-  document.getElementById('settings-close').addEventListener('click', closeSettings);
+  setBtn.addEventListener('click', function(){ if (setOpen) closeSettings(); else openSettings(); });
+  document.getElementById('settings-close').addEventListener('click', function(){ closeSettings(); });
   setMarginIn.addEventListener('input', function(){ settings.margin = Number(setMarginIn.value); changed(); });
-  setMarginAuto.addEventListener('click', function(){ settings.margin = null; changed(); });
-  setVeil.addEventListener('mousedown', closeSettings);
-  // Esc closes the panel before it does anything else on the page
+  setMarginAuto.addEventListener('click', function(){
+    settings.margin = settings.margin == null ? Number(setMarginIn.value) : null;
+    changed();
+  });
+  // Esc leaves the settings before the page's own Esc; an open comment
+  // popup's listener was added earlier and takes it first
   document.addEventListener('keydown', function(e){
-    if (e.key !== 'Escape' || setBox.hidden) return;
+    if (e.key !== 'Escape' || !setOpen || box.classList.contains('on')) return;
     e.stopImmediatePropagation();
     closeSettings();
-    setBtn.focus();
   }, true);
 
   var app = window.__lowkey_doc = {

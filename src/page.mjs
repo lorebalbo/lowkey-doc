@@ -5,6 +5,7 @@ import { APP_JS } from './client/app.mjs';
 import { DIAGRAMS_JS } from './client/diagrams.mjs';
 import { API_JS } from './client/api.mjs';
 import { MARGIN_MIN, MARGIN_MAX } from './config.mjs';
+import { CHECK_SVG } from './sections.mjs';
 
 const escAttr = (s) => String(s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -46,18 +47,55 @@ export function renderPage({ cfg, docs, reviews = {}, fontCss, mermaidTag, elkTa
       <input id="search" type="search" placeholder="Search documents" spellcheck="false" autocomplete="off">
     </div>`;
 
+  let ticks = '';
+  for (let v = MARGIN_MIN; v <= MARGIN_MAX; v += 20) {
+    const long = v % 100 === 0 || v === MARGIN_MIN || v === MARGIN_MAX;
+    ticks += `M${v - MARGIN_MIN} ${long ? 6 : 10}V14`;
+  }
+
   const commentRow = cfg.comments === false ? '' : `
-  <div class="settings-row">
-    <div class="settings-label">
-      <label for="cmt-tog">Comments <span class="cmt-n" id="cmt-n">0</span></label>
-      <button class="switch" id="cmt-tog" type="button" role="switch" aria-checked="true"></button>
-    </div>
-    <div class="settings-hint"><span>Your margin notes, kept in this browser</span></div>
-  </div>`;
+        <button class="set-check set-own" id="cmt-tog" type="button" role="switch" aria-checked="true">
+          ${CHECK_SVG}<span>Show comments</span> <span class="set-aside" id="cmt-n"></span>
+        </button>`;
 
   const commentBits = cfg.comments === false ? '' : `
 <button class="cmt-add" id="cmt-add" type="button" hidden>Comment</button>
 <div class="cmt-pop" id="cmt-pop" hidden></div>`;
+
+  const settingsPage = `
+    <section class="side-page side-set" id="settings" aria-label="Settings" hidden>
+      <button class="set-back" id="settings-close" type="button" title="Back to the documents  Esc">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4L6 8l4 4"/></svg>
+        Documents
+      </button>
+      <div class="set-group" role="group" aria-labelledby="set-g-you">
+        <h2 class="set-head" id="set-g-you">This browser</h2>
+        <div class="set-name" id="set-theme-lbl">Theme</div>
+        <div class="set-rail" id="set-theme" role="radiogroup" aria-labelledby="set-theme-lbl">
+          <button type="button" role="radio" data-pick="light" aria-checked="false"><i></i>Light</button>
+          <button type="button" role="radio" data-pick="dark" aria-checked="false"><i></i>Dark</button>
+          <button type="button" role="radio" data-pick="system" aria-checked="false"><i></i>System <span class="set-aside" id="set-theme-val"></span></button>
+        </div>${commentRow}
+      </div>
+      <div class="set-group" id="set-margins" role="group" aria-labelledby="set-g-project">
+        <h2 class="set-head" id="set-g-project">Project<span class="set-where" id="settings-status"></span></h2>
+        <div class="set-name">
+          <label id="set-margin-lbl" for="set-margin-px">Side margins</label>
+          <span class="set-aside set-narrow">on wide screens</span>
+          <span class="set-px"><input id="set-margin-px" type="text" inputmode="numeric" maxlength="3" autocomplete="off"
+            spellcheck="false" role="spinbutton" aria-valuemin="${MARGIN_MIN}" aria-valuemax="${MARGIN_MAX}">px</span>
+          <span class="set-narrow" id="set-margin-ro"></span>
+        </div>
+        <div class="set-ruler" id="set-ruler">
+          <svg viewBox="0 0 ${MARGIN_MAX - MARGIN_MIN} 20" preserveAspectRatio="none" aria-hidden="true"><path d="${ticks}"/></svg>
+          <input type="range" id="set-margin" min="${MARGIN_MIN}" max="${MARGIN_MAX}" step="4" aria-labelledby="set-margin-lbl">
+        </div>
+        <button class="set-check" id="set-margin-auto" type="button" role="switch" aria-checked="false">
+          ${CHECK_SVG}<span>Automatic</span>
+        </button>
+        <p class="set-note" id="set-note" hidden></p>
+      </div>
+    </section>`;
 
   return `<!doctype html>
 <html lang="en"${rootAttrs}>
@@ -82,66 +120,30 @@ ${themeBoot}
           <span class="brand-name">${escAttr(cfg.title)}</span>
         </div>
       </div>
-    </div>${searchBox}
-    <nav class="nav" id="nav"></nav>
+    </div>
+    <div class="side-page side-docs" id="side-docs">${searchBox}
+      <nav class="nav" id="nav"></nav>
+    </div>${settingsPage}
     <div class="side-foot">
-      <button class="foot-btn" id="settings-btn" type="button" title="Settings" aria-haspopup="dialog">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+      <button class="foot-btn" id="settings-btn" type="button" title="Settings  ," aria-controls="settings" aria-expanded="false">
+        <svg class="foot-shut" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
           <path d="M2.5 4.5h6M12 4.5h1.5M2.5 11.5h1.5M7.5 11.5h6"/><circle cx="10.2" cy="4.5" r="1.7"/><circle cx="5.8" cy="11.5" r="1.7"/>
         </svg>
-        <span class="foot-lbl">Settings</span>
+        <svg class="foot-open" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3.2 8.4l3.1 3.1 6.5-7"/>
+        </svg>
+        <span class="foot-lbl foot-shut">Settings</span><span class="foot-lbl foot-open">Done</span>
       </button>
     </div>
   </aside>
   <div class="main">
     <div class="topbar" id="topbar"><div class="topbar-in"><b id="topbar-title"></b></div></div>
     <div id="main"></div>
+    <div class="mguide" id="mguide" hidden aria-hidden="true"><b><span id="mguide-n"></span></b></div>
   </div>
 </div>
 ${commentBits}${cfg.comments === false && cfg.reviews === false ? '' : `
 <div class="cmt-toast" id="cmt-toast" hidden></div>`}
-<div class="settings-veil" id="settings-veil" hidden></div>
-<div class="settings" id="settings" role="dialog" aria-modal="true" aria-label="Settings" hidden>
-  <div class="settings-head">
-    <b>Settings</b>
-    <button class="icon-btn" id="settings-close" type="button" title="Close  Esc">
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
-    </button>
-  </div>
-  <div class="settings-row">
-    <div class="settings-label">
-      <label id="set-theme-lbl">Theme</label>
-      <span class="settings-val" id="set-theme-val"></span>
-    </div>
-    <div class="seg" id="set-theme" role="radiogroup" aria-labelledby="set-theme-lbl">
-      <button type="button" role="radio" data-pick="light" aria-checked="false">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
-          <circle cx="8" cy="8" r="2.8"/><path d="M8 1.6v1.5M8 12.9v1.5M1.6 8h1.5M12.9 8h1.5M3.5 3.5l1.05 1.05M11.45 11.45l1.05 1.05M3.5 12.5l1.05-1.05M11.45 4.55l1.05-1.05"/>
-        </svg>Light</button>
-      <button type="button" role="radio" data-pick="dark" aria-checked="false">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true">
-          <path d="M13.2 9.9A5.6 5.6 0 0 1 6.1 2.8a5.6 5.6 0 1 0 7.1 7.1z"/>
-        </svg>Dark</button>
-      <button type="button" role="radio" data-pick="system" aria-checked="false">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="1.8" y="2.6" width="12.4" height="8.4" rx="1.6"/><path d="M5.6 13.6h4.8M8 11v2.6"/>
-        </svg>System</button>
-    </div>
-    <div class="settings-hint"><span>Yours alone, kept in this browser</span></div>
-  </div>
-  <div class="settings-row">
-    <div class="settings-label">
-      <label for="set-margin">Side margins</label>
-      <span class="settings-val" id="set-margin-val"></span>
-    </div>
-    <input type="range" id="set-margin" min="${MARGIN_MIN}" max="${MARGIN_MAX}" step="4">
-    <div class="settings-hint">
-      <span>From the edge of the page to the text</span>
-      <button class="settings-link" id="set-margin-auto" type="button">Automatic</button>
-    </div>
-  </div>${commentRow}
-  <div class="settings-foot" id="settings-status"></div>
-</div>
 <div class="lightbox" id="lightbox">
   <div class="lightbox-stage" id="lightbox-stage"></div>
   <div class="lightbox-bar">

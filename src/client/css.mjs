@@ -281,8 +281,10 @@ a{color:inherit;text-decoration:none}
 .foot-btn{flex:1;display:flex;align-items:center;gap:9px;padding:7px 12px;border:1px solid transparent;
   border-radius:999px;background:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;
   white-space:nowrap;overflow:hidden;transition:background .15s,color .15s,border-color .15s}
-.foot-btn:hover,.foot-btn[aria-expanded=true]{background:var(--hover);color:var(--ink);border-color:var(--line)}
+.foot-btn:hover{background:var(--hover);color:var(--ink);border-color:var(--line)}
 .foot-btn svg{flex:none;width:15px;height:15px}
+.foot-btn[aria-expanded=true]{color:var(--ink)}
+.foot-btn[aria-expanded=true] .foot-shut,.foot-btn:not([aria-expanded=true]) .foot-open{display:none}
 @media print{.side-foot{display:none}}
 `;
 
@@ -640,7 +642,7 @@ tbody tr:last-child td{border-bottom:0}
 mark{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--ink);border-radius:3px;padding:0 2px}
 @media (max-width:820px){
   .layout:not(.collapsed) .main{display:none}
-  :root{--gutter:20px}
+  :root{--gutter:20px;--side:100vw}
   :root.fixed-margin{--column:100%}
   .docnav{grid-template-columns:1fr}
   .docnav-btn.next{grid-column:1;text-align:left}
@@ -925,11 +927,6 @@ export const CSS_LIGHTBOX = `
 `;
 
 export const CSS_CMT = `
-/* ---- comments: sidebar footer ---- */
-/* ---- comments: the count beside the switch in the settings ---- */
-.cmt-n{margin-left:4px;padding:1px 7px;border-radius:20px;background:var(--surface);border:1px solid var(--line);
-  font-size:11px;font-weight:400;font-variant-numeric:tabular-nums;color:var(--muted)}
-
 /* ---- comments: highlight + margin cards ----
    A highlight and its card are two views of one comment, so hovering either
    lights both (.hot); clicking either pins the pair (.on). */
@@ -990,55 +987,126 @@ export const CSS_CMT = `
 @media print{.cmt-layer,.cmt-add,.cmt-pop,.cmt-toast{display:none}}
 `;
 
-/* ---- settings ----
-   A dialog in the middle of the page. The veil behind it dims the page only a
-   little, so a change is still seen on the documents as it is made, and it
-   takes the click that closes the dialog, so that click lands on nothing else. */
+/* ---- settings ---- */
 export const CSS_SETTINGS = `
-.settings-veil{position:fixed;inset:0;z-index:39;background:rgb(var(--shadow) / calc(.42 * var(--shadow-k)));animation:dg-fade-in .16s ease-out}
-.settings-veil[hidden]{display:none}
-.settings{position:fixed;z-index:40;top:50%;left:50%;transform:translate(-50%,-50%);width:360px;
-  max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);overflow-y:auto;padding:16px 18px;
-  background:var(--surface-2);border:1px solid var(--line-2);border-radius:20px;
-  box-shadow:0 24px 60px -16px rgb(var(--shadow) / calc(.8 * var(--shadow-k)));
-  font-size:13px;line-height:1.45;animation:settings-in .16s ease-out}
-@keyframes settings-in{from{opacity:0;transform:translate(-50%,calc(-50% + 6px))}}
-.settings[hidden]{display:none}
-.settings-head{display:flex;align-items:center;justify-content:space-between;margin:-4px -6px 8px 0}
-.settings-head b{font-size:13.5px;font-weight:var(--bold);letter-spacing:-.012em}
-.settings-row{padding:10px 0 12px;border-top:1px solid var(--line)}
-.settings-label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
-.settings-label label{font-weight:var(--semi)}
-.settings-val{font-variant-numeric:tabular-nums;color:var(--muted)}
-.settings input[type=range]{display:block;width:100%;margin:0;accent-color:var(--accent);cursor:pointer}
-.settings-hint{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:6px;
-  font-size:11.5px;color:var(--faint)}
-.settings-link{padding:0;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;
-  color:var(--muted);cursor:pointer}
-.settings-link:hover{color:var(--ink);border-bottom-color:var(--ink)}
-.settings-link:disabled{color:var(--faint);border-bottom-color:transparent;cursor:default}
-/* an on/off setting: a pill with a knob, lit when on */
-.switch{flex:none;position:relative;width:34px;height:20px;padding:0;border:1px solid var(--line-2);
-  border-radius:999px;background:var(--surface);cursor:pointer;transition:background .15s,border-color .15s}
-.switch::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;
-  background:var(--muted);transition:transform .18s ease,background .15s}
-.switch[aria-checked=true]{background:var(--accent);border-color:var(--accent)}
-.switch[aria-checked=true]::after{transform:translateX(14px);background:var(--on-ink)}
-.switch:focus-visible{outline:2px solid var(--accent-ring);outline-offset:2px}
-/* one of a few: a pill split into options, the chosen one lit */
-.seg{display:flex;gap:2px;padding:2px;border:1px solid var(--line-2);border-radius:999px}
-.seg button{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:5px 8px;
-  border:0;border-radius:999px;background:none;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer;
-  transition:background .15s,color .15s,box-shadow .15s}
-.seg button svg{flex:none;width:13px;height:13px}
-.seg button:hover{color:var(--ink);background:var(--hover)}
-.seg button[aria-checked=true]{color:var(--ink);font-weight:var(--semi);background:var(--accent-soft);
-  box-shadow:inset 0 0 0 1px var(--accent-ring)}
-.seg button:focus-visible{outline:2px solid var(--accent-ring);outline-offset:1px}
-.settings-foot{padding-top:9px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
-.settings-foot.bad{color:var(--bad)}
-.settings-foot code{font-family:var(--mono);font-size:.92em}
-@media print{.settings,.settings-veil{display:none}}
+.side-page{flex:1;min-height:0;display:flex;flex-direction:column}
+.side-page[hidden]{display:none}
+.side-set{--quiet:color-mix(in srgb,var(--faint) 60%,var(--muted));
+  overflow-y:auto;overflow-x:hidden;padding:0 10px 24px}
+.side.paging .side-set{animation:page-next .22s cubic-bezier(.2,.7,.3,1)}
+.side.paging .side-docs{animation:page-back .22s cubic-bezier(.2,.7,.3,1)}
+@keyframes page-next{from{opacity:0;transform:translateX(18px)}}
+@keyframes page-back{from{opacity:0;transform:translateX(-18px)}}
+@media (prefers-reduced-motion:reduce){.side.paging .side-page{animation:none}}
+
+.set-back{display:flex;align-items:center;gap:10px;width:calc(100% - 8px);margin:8px 4px 6px;padding:7px 12px 7px 9px;
+  border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);
+  font:inherit;font-size:13px;cursor:pointer;transition:color .15s,border-color .15s,background .15s}
+.set-back:hover{color:var(--ink);border-color:var(--line-2)}
+.set-back:focus-visible{outline:none;border-color:var(--accent-ring);box-shadow:0 0 0 3px var(--accent-soft)}
+.set-back svg{flex:none;width:15px;height:15px}
+
+.set-group{margin-top:16px}
+.set-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 10px 2px 14px;
+  font:inherit;font-size:10px;font-weight:var(--bold);line-height:1.7;letter-spacing:.11em;text-transform:uppercase;color:var(--quiet)}
+.set-where{font-size:11.5px;font-weight:400;letter-spacing:0;text-transform:none;white-space:nowrap}
+.set-where.ok{color:var(--ok)}
+.set-where.bad{color:var(--bad)}
+.set-where code{font-family:var(--mono);font-size:10.5px}
+.set-retry{margin:-6px -8px -6px 2px;padding:6px 8px;border:0;border-radius:999px;background:none;
+  color:var(--ink);font:inherit;font-weight:var(--semi);cursor:pointer}
+.set-retry:hover{background:var(--hover)}
+.set-retry:focus-visible{outline:2px solid var(--accent-ring);outline-offset:-2px}
+
+.set-name{display:flex;align-items:baseline;gap:8px;padding:7px 10px 3px 14px;
+  font-size:13.5px;font-weight:var(--semi);color:var(--ink);letter-spacing:-.005em}
+.set-aside{font-size:11.5px;font-weight:400;color:var(--quiet);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.set-rail{position:relative;margin:0 0 4px;padding:1px 0}
+.set-rail::before{content:"";position:absolute;left:21px;top:13px;bottom:13px;width:1px;background:var(--line-2)}
+.set-rail button{position:relative;display:flex;align-items:baseline;gap:8px;width:100%;padding:4px 10px 4px 39px;
+  border:0;border-radius:999px;background:none;color:var(--muted);font:inherit;font-size:12.5px;line-height:20px;text-align:left;
+  cursor:pointer;transition:color .12s,background .12s}
+.set-rail button:hover{color:var(--ink);background:var(--hover)}
+.set-rail button[aria-checked=true]{color:var(--ink);font-weight:var(--semi)}
+.set-rail button:focus-visible{outline:2px solid var(--accent-ring);outline-offset:-2px}
+.set-rail i{position:absolute;left:18px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;
+  background:var(--bg);border:1px solid var(--line-2);transition:.15s}
+.set-rail button:hover i{border-color:var(--muted)}
+.set-rail [aria-checked=true] i{background:var(--accent);border-color:var(--accent);box-shadow:0 0 8px var(--accent-ring)}
+
+.set-check{display:flex;align-items:center;gap:10px;width:100%;padding:4px 10px 4px 14px;border:0;border-radius:999px;
+  background:none;color:var(--muted);font:inherit;font-size:12.5px;line-height:20px;text-align:left;cursor:pointer;
+  transition:background .12s,color .12s}
+.set-check:hover{color:var(--ink);background:var(--hover)}
+.set-check:focus-visible{outline:2px solid var(--accent-ring);outline-offset:-2px}
+.set-check svg{flex:none;width:15px;height:15px;color:var(--quiet);transition:color .15s}
+.set-check svg path{opacity:0;transition:opacity .15s}
+.set-check:hover svg path{opacity:.5}
+.set-check[aria-checked=true]{color:var(--ink)}
+.set-check[aria-checked=true] svg{color:var(--accent)}
+.set-check[aria-checked=true] svg path{opacity:1}
+.set-own{margin-top:10px}
+.set-own .set-aside{margin-left:auto}
+
+.set-px{margin-left:auto;display:flex;align-items:baseline;gap:4px;
+  font-size:12.5px;font-weight:400;color:var(--quiet)}
+.set-px input{box-sizing:content-box;width:3ch;margin:-3px 0;padding:2px 6px;border:1px solid var(--line);border-radius:7px;
+  background:var(--surface);color:var(--ink);font:inherit;font-size:12.5px;line-height:20px;text-align:right;
+  font-variant-numeric:tabular-nums;outline:none;cursor:text;transition:border-color .15s,box-shadow .15s,color .15s}
+.set-px input:hover{border-color:var(--line-2)}
+.set-px input.auto{color:var(--muted)}
+.set-px input:focus{border-color:var(--accent-ring);box-shadow:0 0 0 3px var(--accent-soft);color:var(--ink)}
+.set-ruler{--p:0;position:relative;height:28px;margin:2px 10px 0 14px}
+.set-ruler svg{position:absolute;left:0;top:0;width:100%;height:20px;overflow:visible;
+  fill:none;stroke:color-mix(in srgb,var(--faint) 80%,transparent);stroke-width:1;pointer-events:none}
+.set-ruler path{vector-effect:non-scaling-stroke}
+.set-ruler::before,.set-ruler::after{content:"";position:absolute;left:0;top:13.5px;height:1px;pointer-events:none}
+.set-ruler::before{right:0;background:var(--line-2)}
+.set-ruler::after{width:calc(var(--p) * 100%);background:var(--accent);opacity:0;transition:opacity .15s}
+.set-ruler.fixed::after{opacity:1}
+/* the browser keeps a range thumb inside its input, so its centre stops half a
+   thumb from each end; the input overhangs the ruler by that much on each side */
+.set-ruler input{position:absolute;z-index:1;left:-7px;top:0;width:calc(100% + 14px);height:28px;margin:0;padding:0;
+  -webkit-appearance:none;appearance:none;background:none;cursor:pointer;outline:none}
+.set-ruler input::-webkit-slider-runnable-track{height:28px;background:none}
+.set-ruler input::-moz-range-track{height:28px;background:none}
+.set-ruler input::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:14px;height:14px;margin-top:7px;
+  border-radius:50%;background:var(--bg);border:1.5px solid var(--muted);transition:border-color .15s,box-shadow .15s}
+.set-ruler input::-moz-range-thumb{box-sizing:border-box;width:14px;height:14px;border-radius:50%;
+  background:var(--bg);border:1.5px solid var(--muted)}
+.set-ruler input:hover::-webkit-slider-thumb{border-color:var(--ink)}
+.set-ruler.fixed input::-webkit-slider-thumb{background:var(--accent);border-color:var(--accent);box-shadow:0 0 8px var(--accent-ring)}
+.set-ruler.fixed input::-moz-range-thumb{background:var(--accent);border-color:var(--accent);box-shadow:0 0 8px var(--accent-ring)}
+.set-ruler input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px var(--accent-soft),0 0 0 5px var(--accent-ring)}
+.set-ruler input:focus-visible::-moz-range-thumb{box-shadow:0 0 0 4px var(--accent-soft),0 0 0 5px var(--accent-ring)}
+.set-narrow{display:none}
+#set-margin-ro{margin-left:auto;font-size:12.5px;font-weight:400;font-variant-numeric:tabular-nums}
+@media (max-width:820px){
+  .set-px,.set-ruler,#set-margin-auto,.set-note,#settings-status:not(.ok):not(.bad){display:none}
+  .set-narrow{display:inline}
+  .set-rail button,.set-check{padding-block:10px}
+  .set-rail::before{top:19px;bottom:19px}
+  .set-back,.foot-btn{min-height:40px}
+}
+.set-note{margin:6px 10px 0 14px;font-size:11.5px;line-height:1.55;color:var(--muted)}
+.set-note.bad{color:var(--bad)}
+.set-note code{font-family:var(--mono);font-size:.95em;color:var(--ink);white-space:nowrap}
+
+.mguide{position:fixed;inset:0;z-index:5;pointer-events:none;--mg:color-mix(in srgb,var(--accent) 34%,transparent)}
+.mguide[hidden]{display:none}
+.mguide.hot{--mg:color-mix(in srgb,var(--accent) 75%,transparent)}
+.mguide i{position:absolute;width:1px;border-left:1px dashed var(--mg);pointer-events:auto;cursor:ew-resize}
+.mguide i::before{content:"";position:absolute;top:0;bottom:0;left:-6px;width:11px}
+.mguide i.grip::after{content:"";position:absolute;top:50%;left:-5px;width:5px;height:22px;margin-top:-11px;
+  border-radius:3px;background:color-mix(in srgb,var(--accent) 60%,var(--bg))}
+.mguide i.grip[data-edge=r]::after{left:-1px}
+.mguide b{position:absolute;display:none;height:0;border-top:1px solid var(--mg);justify-content:center}
+.mguide.hot b{display:flex}
+.mguide span{margin-top:-10px;padding:0 5px;background:var(--bg);color:var(--accent);
+  font-size:11px;font-weight:var(--semi);line-height:19px;font-variant-numeric:tabular-nums;white-space:nowrap}
+:root.mg-drag,:root.mg-drag *{cursor:ew-resize!important;user-select:none!important}
+@media print{.side-set,.mguide{display:none}}
 `;
 
 export const allCss = () => CSS + CSS_MAIN + CSS_BAR + CSS_DIAGRAM + CSS_LIGHTBOX + CSS_CMT + CSS_SETTINGS;
