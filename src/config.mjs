@@ -17,8 +17,9 @@ export const MARGIN_MIN = 20, MARGIN_MAX = 480;
 export const THEMES = ['system', 'dark', 'light'];
 
 export const CONFIG_NAMES = ['docs.config.json', '.lowkey-doc.json'];
-// where the Reviewed marks are kept, at the project root beside the config
+// where the Reviewed marks and the comments are kept, at the project root beside the config
 export const REVIEWS_FILE = 'docs.reviews.json';
+export const COMMENTS_FILE = 'docs.comments.json';
 
 export const VERSION = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
@@ -28,7 +29,7 @@ export const CLI = process.env.npm_command === 'exec' ? 'npx lowkey-doc' : 'lowk
 
 const DEFAULTS = {
   // Shown in the sidebar, the browser tab, and used to namespace the
-  // per-reader state (which document was open, folded sections, comments, reviews).
+  // per-reader state (which document was open, folded sections, the theme).
   title: null,                       // null -> derived from the project folder
   // Where the documents are, relative to the project root.
   docs: 'docs',
@@ -149,6 +150,7 @@ export function loadConfig({ root, docs, folder, out, title, configPath, engine 
   cfg.outDir = path.resolve(projectRoot, cfg.out);
   cfg.configFile = file;
   cfg.reviewsFile = cfg.reviews === false ? null : path.join(projectRoot, REVIEWS_FILE);
+  cfg.commentsFile = cfg.comments === false ? null : path.join(projectRoot, COMMENTS_FILE);
   if (!cfg.title) cfg.title = titleCase(path.basename(projectRoot)) + ' Docs';
 
   // Namespace for everything the reader's browser remembers. Two dashboards

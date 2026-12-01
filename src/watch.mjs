@@ -12,8 +12,9 @@
 // Changes are detected by content, not by timestamp, so a sync client or an
 // editor touching a file without changing it costs nothing and shows nothing.
 // Editing docs.config.json reloads the configuration and the page with it.
-// The page's Reviewed marks are saved here, to docs.reviews.json, and reach
-// every open page; an edit to that file from outside (a git pull) does too.
+// The page's Reviewed marks and comments are saved here, to docs.reviews.json
+// and docs.comments.json, and reach every open page; an edit to either file
+// from outside (a git pull, an agent resolving a comment) does too.
 // ------------------------------------------------------------------
 
 import fs from 'node:fs';
@@ -23,6 +24,7 @@ import crypto from 'node:crypto';
 import { loadConfig, jsonLike, CONFIG_NAMES, MARGIN_MIN, MARGIN_MAX, VERSION } from './config.mjs';
 import { collectDocs, vendorAssets, pageFor, openInBrowser } from './build.mjs';
 import { readReviews, saveReviews } from './reviews.mjs';
+import { readComments, formatComments, applyComment } from './comments.mjs';
 import { LIVE_CSS, LIVE_JS } from './client/live.mjs';
 
 export const DEFAULT_PORT = 4747;
@@ -49,6 +51,7 @@ export async function watch(configArgs, { port = DEFAULT_PORT, open = true, refr
   let configRaw = readOr(cfg.configFile);
   let shell = shellOf(cfg, assets);
   let marks = readReviews(cfg);
+  let notes = readComments(cfg);
 
   const boot = crypto.randomBytes(3).toString('hex');
   let memo = null, docs = [], html = '', seq = 0, error = null;
@@ -94,7 +97,7 @@ export async function watch(configArgs, { port = DEFAULT_PORT, open = true, refr
 
   // a new version of the page: on disk, and to every open copy
   function publish() {
-    html = pageFor(cfg, docs, assets, marks.reviews);
+    html = pageFor(cfg, docs, assets, marks.reviews, notes.comments);
     seq++;
     try {
       fs.writeFileSync(path.join(cfg.outDir, 'index.html'), html);
@@ -115,6 +118,15 @@ export async function watch(configArgs, { port = DEFAULT_PORT, open = true, refr
     if (seq) publish();
   }
 
+  // docs.comments.json changed from outside: a comment resolved by hand, a pull
+  function rereadComments() {
+    if (!cfg.commentsFile || readOr(cfg.commentsFile) === notes.raw) return;
+    notes = readComments(cfg);
+    if (notes.error) log('comments ' + notes.error);
+    else log('comments ' + path.basename(cfg.commentsFile) + ' reloaded');
+    if (seq) publish();
+  }
+
   async function reconfigure() {
     const raw = readOr(cfg.configFile);
     if (raw === configRaw) return;
@@ -125,6 +137,7 @@ export async function watch(configArgs, { port = DEFAULT_PORT, open = true, refr
       cfg = next;
       shell = shellOf(cfg, assets);   // a new shell tells open pages to reload
       marks = readReviews(cfg);
+      notes = readComments(cfg);
       memo = null;
       log('config   ' + (cfg.configFile ? path.basename(cfg.configFile) : 'defaults') + ' reloaded');
       arm();
@@ -158,9 +171,11 @@ export async function watch(configArgs, { port = DEFAULT_PORT, open = true, refr
     const docsName = path.basename(cfg.docsDir);
     const configName = cfg.configFile && path.basename(cfg.configFile);
     const reviewsName = cfg.reviewsFile && path.basename(cfg.reviewsFile);
+    const commentsName = cfg.commentsFile && path.basename(cfg.commentsFile);
     const parents = new Set([path.dirname(cfg.docsDir)]);
     if (cfg.configFile) parents.add(path.dirname(cfg.configFile));
     if (cfg.reviewsFile) parents.add(path.dirname(cfg.reviewsFile));
+    if (cfg.commentsFile) parents.add(path.dirname(cfg.commentsFile));
     for (const dir of parents) {
       try {
         const w = fs.watch(dir, (_, name) => {
@@ -168,6 +183,7 @@ export async function watch(configArgs, { port = DEFAULT_PORT, open = true, refr
           if (dir === path.dirname(cfg.docsDir) && (!name || name === docsName)) soon();
           if (configName && dir === path.dirname(cfg.configFile) && (!name || name === configName)) reconfigure();
           if (reviewsName && dir === path.dirname(cfg.reviewsFile) && (!name || name === reviewsName)) rereadReviews();
+          if (commentsName && dir === path.dirname(cfg.commentsFile) && (!name || name === commentsName)) rereadComments();
         });
         w.on('error', () => {});
         watchers.push(w);
@@ -257,7 +273,7 @@ export async function watch(configArgs, { port = DEFAULT_PORT, open = true, refr
       }
 
       shell = shellOf(cfg, assets);
-      html = pageFor(cfg, docs, assets, marks.reviews);
+      html = pageFor(cfg, docs, assets, marks.reviews, notes.comments);
       try { fs.writeFileSync(path.join(cfg.outDir, 'index.html'), html); }
       catch (err) { log('could not write index.html: ' + err.message); }
       log('settings saved to ' + path.basename(file) + '  (margin ' + (margin === null ? 'automatic' : Math.round(margin) + ' px') + ')');
@@ -295,6 +311,37 @@ export async function watch(configArgs, { port = DEFAULT_PORT, open = true, refr
     });
   }
 
+  /* -------------------------------------------------------------- comments */
+
+  // One change at a time: { op: "add", comment }, { op: "edit", n, body } or
+  // { op: "remove", n }. It is made to the file as it is now, not as this
+  // server last read it, so a comment resolved from outside a moment ago stays
+  // resolved. The page that sent it takes the list from the reply, and every
+  // other open page gets it as a new version of the data.
+  function saveComment(req, res) {
+    posted(req, res, 1 << 16, (op, json) => {
+      if (!cfg.commentsFile) return json(404, { error: 'Comments are turned off for this project' });
+      const now = readComments(cfg);
+      if (now.error) return json(500, { error: now.error + '. Fix it, and nothing in it is lost.' });
+      const done = applyComment(now, op, new Set(docs.map((d) => d.file)), new Date().toISOString());
+      if (done.error) return json(400, { error: done.error });
+
+      // removing a comment that is already gone changes nothing, so writes nothing
+      const raw = formatComments(done);
+      if (raw !== formatComments(now)) {
+        try {
+          fs.writeFileSync(cfg.commentsFile, raw);
+        } catch (err) {
+          return json(500, { error: 'Could not write ' + path.basename(cfg.commentsFile) + ': ' + err.message });
+        }
+        notes = { next: done.next, comments: done.comments, raw, error: null };
+        log('comments ' + (done.n || op.n) + ' ' + { add: 'added', edit: 'edited', remove: 'removed' }[op.op]);
+        publish();
+      }
+      json(200, { comments: done.comments, n: done.n });
+    });
+  }
+
   const server = http.createServer((req, res) => {
     if (!LOCAL_HOST.test(req.headers.host || '')) return reply(res, 403, 'text/plain; charset=utf-8', 'Forbidden');
     let p;
@@ -311,10 +358,11 @@ export async function watch(configArgs, { port = DEFAULT_PORT, open = true, refr
     }
     if (p === '/__lowkey-doc/data.json') {
       return reply(res, 200, TYPES['.json'],
-        JSON.stringify({ version: state().version, docs, reviews: marks.reviews }));
+        JSON.stringify({ version: state().version, docs, reviews: marks.reviews, comments: notes.comments }));
     }
     if (p === '/__lowkey-doc/settings') return saveSettings(req, res);
     if (p === '/__lowkey-doc/reviews') return saveReview(req, res);
+    if (p === '/__lowkey-doc/comments') return saveComment(req, res);
     if (p === '/' || p === '/index.html') {
       const page = html || '<!doctype html><meta charset="utf-8"><title>' + escHtml(cfg.title) +
         '</title><body><pre>' + escHtml(error || 'Building…') + '</pre></body>';
@@ -340,6 +388,7 @@ export async function watch(configArgs, { port = DEFAULT_PORT, open = true, refr
     console.log('  mermaid: ' + assets.mermaid.note + '  ·  elk: ' + assets.elk.note + '  ·  font: ' + assets.font.note);
     console.log('  -> ' + path.join(cfg.outDir, 'index.html'));
     if (marks.error) console.log('  reviews: not shown - ' + marks.error);
+    if (notes.error) console.log('  comments: not shown - ' + notes.error);
     console.log('\n  live at ' + url + '   (Ctrl+C to stop)\n');
   }
   if (open) openInBrowser(url);

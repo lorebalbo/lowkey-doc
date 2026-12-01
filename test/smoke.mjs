@@ -11,6 +11,7 @@ import { loadConfig } from '../src/config.mjs';
 import { build, collectDocs, pageFor } from '../src/build.mjs';
 import { buildDoc } from '../src/collect.mjs';
 import { saveReviews } from '../src/reviews.mjs';
+import { readComments } from '../src/comments.mjs';
 import { watch } from '../src/watch.mjs';
 import { init } from '../src/init.mjs';
 import { NOTICES_FILE } from '../src/vendor.mjs';
@@ -226,6 +227,62 @@ ok(pulled.reviews['10. TENTH.md']['a-heading'].sig === mark.sig, 'every open pag
 ok((await review({ file: '10. TENTH.md', marks: {} }, { Origin: 'http://rebound.example' })).status === 403,
   'a review sent from another site is refused');
 ok((await review({ file: 'nope.md', marks: {} })).status === 400, 'a review of a document that does not exist is refused');
+
+// comments: the page sends each change through the watcher, into docs.comments.json,
+// and every comment keeps the number it was given
+const commentsFile = path.join(tmp, 'docs.comments.json');
+const comment = (body, headers = {}) => fetch(live.url + '__lowkey-doc/comments',
+  { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+const quoted = (quote, body) => ({ file: '10. TENTH.md', where: '1. A heading', quote, prefix: 'A heading ', suffix: '', body });
+const add = async (quote, body) => (await comment({ op: 'add', comment: quoted(quote, body) })).json();
+const c1 = await add('Edited', 'One.');
+const c2 = await add('twice', 'Two.');
+ok(c1.n === 1 && c2.n === 2 && c2.comments.map((c) => c.n).join() === '1,2', 'two comments are numbered 1 and 2');
+const gone = [await comment({ op: 'remove', n: 1 }), await comment({ op: 'remove', n: 1 })];
+const c3 = await add('Edited twice', 'Three.');
+ok(gone.every((r) => r.status === 200) && c3.n === 3 && c3.comments.map((c) => c.n).join() === '2,3',
+  'a deleted number is never handed out again, and deleting a comment twice is no error');
+await new Promise((done) => setTimeout(done, 5));
+const edit = await (await comment({ op: 'edit', n: 2, body: 'Two, edited.' })).json();
+const second = edit.comments.find((c) => c.n === 2);
+ok(second.body === 'Two, edited.' && second.at > c2.comments[1].at && !('n' in edit), 'an edit changes the text and the time');
+ok((await comment({ op: 'remove', n: 2 }, { Origin: 'http://rebound.example' })).status === 403,
+  'a comment sent from another site is refused');
+const refused400 = [
+  await comment({ op: 'add', comment: { ...quoted('Edited', 'x'), file: 'nope.md' } }),
+  await comment({ op: 'add', comment: quoted('Edited', '  ') }),
+  await comment({ op: 'edit', n: 1, body: 'x' }),
+  await comment({ op: 'move', n: 2 }),
+];
+ok(refused400.every((r) => r.status === 400),
+  'a comment on a document that does not exist, an empty one, an edit of a deleted one and an unknown change are refused');
+const ISO = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
+const laidOut = JSON.stringify({ version: 1, next: 4, comments: [
+  { n: 2, file: '10. TENTH.md', where: '1. A heading', quote: 'twice', body: 'Two, edited.', prefix: 'A heading ', suffix: '', at: second.at },
+  { n: 3, file: '10. TENTH.md', where: '1. A heading', quote: 'Edited twice', body: 'Three.', prefix: 'A heading ', suffix: '', at: c3.comments[1].at },
+] }, null, 2) + '\n';
+ok(fs.readFileSync(commentsFile, 'utf8') === laidOut && ISO.test(second.at),
+  'docs.comments.json holds the comments in number order, a field to a line, each with the time of its last change');
+const latest = (await (await fetch(live.url + '__lowkey-doc/data.json')).json());
+ok(JSON.stringify(latest.comments) === JSON.stringify(edit.comments), 'every open page gets the comments');
+
+// an agent resolving a comment edits the file; the open pages follow, and its number stays used
+for (let s = s7; s.version !== latest.version;) s = await events.next();
+const byHand = JSON.parse(fs.readFileSync(commentsFile, 'utf8'));
+byHand.comments = byHand.comments.filter((c) => c.n !== 3);
+fs.writeFileSync(commentsFile, JSON.stringify(byHand, null, 2) + '\n');
+const s8 = await events.next();
+const resolved = await (await fetch(live.url + '__lowkey-doc/data.json')).json();
+ok(resolved.version === s8.version && resolved.comments.map((c) => c.n).join() === '2',
+  'a comment removed from the file from outside leaves every open page');
+ok((await add('Edited', 'Four.')).n === 4, 'the number of a comment removed by hand is not handed out again');
+
+const kept = fs.readFileSync(commentsFile, 'utf8');
+fs.writeFileSync(commentsFile, '<<<<<<< HEAD\n');
+const conflicted = await comment({ op: 'add', comment: quoted('Edited', 'Five.') });
+ok(conflicted.status === 500 && /could not be read/.test((await conflicted.json()).error) &&
+  fs.readFileSync(commentsFile, 'utf8') === '<<<<<<< HEAD\n', 'a comments file that cannot be read is never written over');
+fs.writeFileSync(commentsFile, kept);
 events.close();
 await live.close();
 
@@ -237,6 +294,30 @@ let refused = '';
 try { saveReviews(cfg, '10. TENTH.md', {}); } catch (err) { refused = err.message; }
 ok(/could not be read/.test(refused) && fs.readFileSync(path.join(tmp, 'docs.reviews.json'), 'utf8') === '<<<<<<< HEAD\n',
   'a reviews file that cannot be read is never written over');
+
+ok(fs.readFileSync(withMarks.outFile, 'utf8').includes('"comments":[{"n":2,"file":"10. TENTH.md","where":"1. A heading"'),
+  'a build reads docs.comments.json into the page');
+// two branches that each added comment 4, merged: the later one is given a number of its own
+const merged = JSON.parse(kept);
+merged.comments.push({ ...merged.comments[1], body: 'Four, from the other branch.' });
+fs.writeFileSync(commentsFile, JSON.stringify(merged, null, 2));
+const read = readComments(cfg);
+ok(read.comments.map((c) => c.n + ' ' + c.body).join() === '2 Two, edited.,4 Four.,5 Four, from the other branch.' && read.next === 6,
+  'a number found twice is kept by the first comment, and the later one gets the next free number');
+fs.writeFileSync(commentsFile, '{ "comments": [');
+const unread = await build(cfg, { open: false, quiet: true });
+ok(/could not be read/.test(unread.comments) && fs.readFileSync(unread.outFile, 'utf8').includes('"comments":[]'),
+  'a build says why it shows no comments when their file cannot be read');
+
+// "comments": false turns the feature off in the watcher too, and nothing is written
+fs.rmSync(commentsFile);
+const offConfig = path.join(tmp, 'off.config.json');
+fs.writeFileSync(offConfig, '{ "comments": false }\n');
+const off = await watch({ root: tmp, docs: 'docs', title: 'Smoke Docs', configPath: offConfig }, { port: 0, open: false, quiet: true });
+const offReply = await fetch(off.url + '__lowkey-doc/comments', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ op: 'add', comment: quoted('Edited', 'One.') }) });
+await off.close();
+ok(offReply.status === 404 && !fs.existsSync(commentsFile), '"comments": false refuses a comment and writes no file');
 
 // the default output folder keeps itself out of git
 ok(fs.readFileSync(path.join(tmp, '.lowkey-doc', '.gitignore'), 'utf8').includes('\n*\n'),
