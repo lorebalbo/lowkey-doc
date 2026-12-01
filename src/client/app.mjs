@@ -23,6 +23,7 @@ export const APP_JS = String.raw`
   // a file:// origin can refuse storage; the dashboard must still work
   function keep(k, v){ try { localStorage.setItem(NS + ':' + k, v); } catch (e) {} }
   function recall(k){ try { return localStorage.getItem(NS + ':' + k); } catch (e) { return null; } }
+  function forget(k){ try { localStorage.removeItem(NS + ':' + k); } catch (e) {} }
 
   /* ---------------- sidebar ---------------- */
 
@@ -588,34 +589,23 @@ export const APP_JS = String.raw`
   /* ---------------- comments ---------------- */
   // Selected text is stored as a quote plus a little context either side, so a
   // comment can find its home again after the document is edited and re-rendered.
+  //
+  // The comments are the project's, in docs.comments.json: the page shows the
+  // ones its build read, and only lowkey-doc --watch can save a change
+  // (app.saveComments). Each carries the number the watcher gave it, for good,
+  // and the headings it sits under, so a person can point anyone - an agent
+  // included - at "comment 3" or "the comment on 2.3".
 
   var CMT_ON = CFG.comments !== false;
   var CARD_MAX = 264, CARD_MIN = 176, CARD_GAP = 10, EDGE = 12;
-  var comments = readComments();
+  var READ_ONLY = 'Comments are saved to the project by lowkey-doc --watch. This page was opened from its file, so it can only show them.';
+  var comments = DATA.comments || [];
+  var cmtSaving = 0;
   var cmtOn = CMT_ON && recall('cmt-off') !== '1';
-  var pending = null, warned = false, ro = null, placeTick = false;
+  var pending = null, ro = null, placeTick = false;
   var addBtn = document.getElementById('cmt-add');
   var pop = document.getElementById('cmt-pop');
   var toastEl = document.getElementById('cmt-toast'), toastT = 0;
-
-  function readComments(){
-    try {
-      var raw = recall('comments');
-      if (!raw) return [];
-      var o = JSON.parse(raw);
-      var list = Array.isArray(o) ? o : (o && o.comments) || [];
-      return list.filter(function(c){ return c && c.id && c.doc && c.quote && c.body; });
-    } catch (e) { return []; }
-  }
-
-  function writeComments(){
-    keep('comments', JSON.stringify({ version: 1, comments: comments }));
-    if (!warned && comments.length && recall('comments') === null){
-      warned = true;
-      toast('This browser refuses to store anything — comments made here will be gone when the page closes.');
-    }
-    paintCount();
-  }
 
   function paintCount(){
     var n = document.getElementById('cmt-n');
@@ -630,9 +620,30 @@ export const APP_JS = String.raw`
     toastT = setTimeout(function(){ toastEl.hidden = true; }, 4200);
   }
 
-  function uid(){ return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
-  function forDoc(id){ return comments.filter(function(c){ return c.doc === id; }); }
+  function forDoc(d){ return comments.filter(function(c){ return c.file === d.file; }); }
   function layerEl(){ return main.querySelector('.cmt-layer'); }
+
+  // A change goes to docs.comments.json through lowkey-doc --watch, and the
+  // page shows the comments the reply carries, numbers and all.
+  function send(op){
+    cmtSaving++;
+    return app.saveComments(op).then(function(reply){
+      cmtSaving--;
+      comments = reply.comments;
+      renderComments();
+      return reply;
+    }, function(err){
+      cmtSaving--;
+      throw err;
+    });
+  }
+
+  // a page opened from its file has nowhere to save to: it says so before anyone types
+  function canSave(){
+    if (app.saveComments) return true;
+    toast(READ_ONLY);
+    return false;
+  }
 
   function when(ts){
     if (!ts) return '';
@@ -671,15 +682,21 @@ export const APP_JS = String.raw`
     return i < 0 ? -1 : flat.starts[i] + off;
   }
 
-  function sectionAt(node){
-    var body = main.querySelector('.doc');
-    var here = node.nodeType === 3 ? node.parentNode : node;
-    var hs = [].slice.call(body.querySelectorAll('h1[id],h2[id],h3[id]'));
-    var found = '';
-    for (var i = 0; i < hs.length; i++){
-      if (hs[i].compareDocumentPosition(here) & Node.DOCUMENT_POSITION_FOLLOWING) found = hs[i].id;
+  // Where a node is, in words: the headings around it, outermost first, as the
+  // page numbers them - "5. Comments > 5.1 Storage". A heading that writes its
+  // own number after an anchor shows it in its text as well; it is said once.
+  function trailAt(node){
+    var steps = [];
+    for (var p = node; p; p = p.parentNode){
+      if (!p.classList || !p.classList.contains('sec')) continue;
+      var head = p.querySelector(':scope > .sec-head');
+      var num = head.querySelector('.sec-num').textContent;
+      var text = head.querySelector('.sec-txt').textContent.replace(/\s+/g, ' ').trim();
+      var own = text.match(/^(\d+(?:\.\d+)*)[.)]?\s+/);
+      if (own && own[1] === num) text = text.slice(own[0].length);
+      steps.unshift(num + (num.indexOf('.') < 0 ? '. ' : ' ') + text);
     }
-    return found;
+    return steps.join(' > ');
   }
 
   function capture(){
@@ -701,10 +718,11 @@ export const APP_JS = String.raw`
     if (a < 0) return null;
     b = a + quote.length;
     return {
-      doc: current, quote: quote,
+      file: byId[current].file,
+      where: trailAt(r.startContainer),
+      quote: quote,
       prefix: flat.text.slice(Math.max(0, a - 48), a),
       suffix: flat.text.slice(b, b + 48),
-      section: sectionAt(r.startContainer),
       rect: r.getBoundingClientRect()
     };
   }
@@ -747,6 +765,7 @@ export const APP_JS = String.raw`
 
   function renderComments(){
     if (!CMT_ON) return;
+    paintCount();
     var body = main.querySelector('.doc'), layer = layerEl();
     if (!body || !layer) return;
 
@@ -760,7 +779,7 @@ export const APP_JS = String.raw`
     layer.hidden = !cmtOn;
     if (!cmtOn) return;
 
-    var list = forDoc(current);
+    var list = forDoc(byId[current]);
     if (!list.length) return;
 
     var flat = flatten(body);
@@ -772,28 +791,34 @@ export const APP_JS = String.raw`
     found.sort(function(x, y){ return y.from - x.from; });
     found.forEach(function(f){
       var at = locate(flat, f.c);
-      f.marks = at ? paintRange(flat, at[0], at[1], f.c.id) : [];
+      f.marks = at ? paintRange(flat, at[0], at[1], f.c.n) : [];
     });
     found.sort(function(x, y){ return x.from - y.from; });
 
-    var n = 0;
-    lost.forEach(function(c){ layer.appendChild(cardFor(c, null, ++n)); });
-    found.forEach(function(f){ layer.appendChild(cardFor(f.c, f.marks[0], ++n)); });
+    lost.forEach(function(c){ layer.appendChild(cardFor(c, null)); });
+    found.forEach(function(f){ layer.appendChild(cardFor(f.c, f.marks[0])); });
     place();
   }
 
-  function cardFor(c, mark, n){
+  function numEl(c){
+    var n = el('span', 'cmt-num', String(c.n));
+    n.title = 'Comment ' + c.n;
+    return n;
+  }
+
+  function cardFor(c, mark){
     var card = el('div', 'cmt-card');
-    card.dataset.cmt = c.id;
+    card.dataset.cmt = c.n;
     card._mark = mark || null;
-    card.appendChild(el('span', 'cmt-face', String(n)));
+    card.appendChild(el('span', 'cmt-face', String(c.n)));
 
     var full = el('div', 'cmt-full');
     if (!mark) full.appendChild(el('div', 'cmt-lost', 'text not found'));
     full.appendChild(el('div', 'cmt-quote', c.quote));
     full.appendChild(el('div', 'cmt-text', c.body));
     var foot = el('div', 'cmt-foot');
-    foot.appendChild(el('span', 'cmt-when', when(c.updated || c.created)));
+    foot.appendChild(numEl(c));
+    foot.appendChild(el('span', 'cmt-when', when(c.at)));
     var edit = el('button', 'cmt-act', 'Edit');
     var del = el('button', 'cmt-act', 'Delete');
     foot.appendChild(edit);
@@ -803,11 +828,11 @@ export const APP_JS = String.raw`
 
     edit.addEventListener('click', function(e){
       e.stopPropagation();
-      openEdit(c, (card._mark || card).getBoundingClientRect());
+      if (canSave()) openEdit(c, (card._mark || card).getBoundingClientRect());
     });
     del.addEventListener('click', function(e){ e.stopPropagation(); armDelete(del, c); });
     card.addEventListener('click', function(){
-      focusCmt(c.id, true);
+      focusCmt(String(c.n), true);
       if (layerEl().classList.contains('dots')) openRead(c, (card._mark || card).getBoundingClientRect());
     });
     return card;
@@ -921,23 +946,22 @@ export const APP_JS = String.raw`
     ta.setSelectionRange(ta.value.length, ta.value.length);
 
     cancel.addEventListener('click', closePop);
+    // a save that fails leaves the popover open, with what was typed in it
     save.addEventListener('click', function(){
       var text = ta.value.trim();
       if (!text) { ta.focus(); return; }
-      if (c){
-        c.body = text;
-        c.updated = Date.now();
-      } else {
-        comments.push({ id: uid(), doc: cap.doc, quote: cap.quote, prefix: cap.prefix,
-                        suffix: cap.suffix, section: cap.section, body: text,
-                        created: Date.now(), updated: Date.now() });
-      }
-      writeComments();
-      closePop();
-      hideAdd();
-      var s = window.getSelection();
-      if (s) s.removeAllRanges();
-      renderComments();
+      save.disabled = true;
+      send(c ? { op: 'edit', n: c.n, body: text } : { op: 'add', comment: {
+        file: cap.file, where: cap.where, quote: cap.quote, prefix: cap.prefix, suffix: cap.suffix, body: text
+      } }).then(function(){
+        closePop();
+        hideAdd();
+        var s = window.getSelection();
+        if (s) s.removeAllRanges();
+      }, function(err){
+        save.disabled = false;
+        toast('Comment not saved: ' + (err && err.message || err));
+      });
     });
     ta.addEventListener('keydown', function(e){
       if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) save.click();
@@ -951,24 +975,25 @@ export const APP_JS = String.raw`
     pop.appendChild(el('div', 'cmt-quote', c.quote));
     pop.appendChild(el('div', 'cmt-text', c.body));
     var foot = el('div', 'cmt-foot');
-    foot.appendChild(el('span', 'cmt-when', when(c.updated || c.created)));
+    foot.appendChild(numEl(c));
+    foot.appendChild(el('span', 'cmt-when', when(c.at)));
     var edit = el('button', 'cmt-act', 'Edit');
     var del = el('button', 'cmt-act', 'Delete');
     foot.appendChild(edit);
     foot.appendChild(del);
     pop.appendChild(foot);
     placePop(rect);
-    edit.addEventListener('click', function(){ openEdit(c, rect); });
+    edit.addEventListener('click', function(){ if (canSave()) openEdit(c, rect); });
     del.addEventListener('click', function(){ armDelete(del, c); });
   }
 
   // two taps rather than a blocking confirm dialog
   function armDelete(btn, c){
+    if (!canSave()) return;
     if (btn.dataset.armed){
-      comments = comments.filter(function(x){ return x.id !== c.id; });
-      writeComments();
-      closePop();
-      renderComments();
+      send({ op: 'remove', n: c.n }).then(closePop, function(err){
+        toast('Comment not deleted: ' + (err && err.message || err));
+      });
       return;
     }
     btn.dataset.armed = '1';
@@ -1005,7 +1030,7 @@ export const APP_JS = String.raw`
     addBtn.addEventListener('click', function(){
       if (!pending) return;
       hideAdd();
-      editor(null, pending, pending.rect);
+      if (canSave()) editor(null, pending, pending.rect);
     });
 
     document.addEventListener('mouseover', function(e){
@@ -1016,9 +1041,9 @@ export const APP_JS = String.raw`
     document.addEventListener('click', function(e){
       var m = near(e, 'mark.cmt-hl');
       if (!m) return;
-      var c = comments.filter(function(x){ return x.id === m.dataset.cmt; })[0];
+      var c = comments.filter(function(x){ return String(x.n) === m.dataset.cmt; })[0];
       if (!c) return;
-      focusCmt(c.id, false);
+      focusCmt(m.dataset.cmt, false);
       if (layerEl().classList.contains('dots')) openRead(c, m.getBoundingClientRect());
     });
 
@@ -1038,11 +1063,54 @@ export const APP_JS = String.raw`
       renderComments();
     });
     document.getElementById('cmt-tog').setAttribute('aria-checked', cmtOn);
-    paintCount();
+    // once live.mjs, further down the page, has given it app.saveComments
+    addEventListener('DOMContentLoaded', moveOldComments);
   }
 
   addEventListener('resize', schedulePlace);
   if (typeof ResizeObserver !== 'undefined') ro = new ResizeObserver(schedulePlace);
+
+  /* Comments used to be kept in the reader's browser. The page served by
+     lowkey-doc --watch moves any still there into the project, oldest first,
+     so their numbers follow the order they were written in. One the project
+     already has - moved from another tab, or on a visit whose reply never
+     came - is not added twice. Any that cannot be moved, on a document since
+     removed say, stay in the browser. */
+  function moveOldComments(){
+    if (!app.saveComments) return;
+    var old;
+    try { old = JSON.parse(recall('comments')); } catch (e) { return; }
+    var list = (Array.isArray(old) ? old : (old && old.comments) || [])
+      .filter(function(c){ return c && c.doc && c.quote && c.body; })
+      .sort(function(a, b){ return (a.created || 0) - (b.created || 0); });
+    var left = [];
+    (function step(i){
+      if (i === list.length){
+        if (left.length) keep('comments', JSON.stringify({ version: 1, comments: left }));
+        else forget('comments');
+        return;
+      }
+      var c = list[i], d = byId[c.doc];
+      if (!d){ left.push(c); return step(i + 1); }
+      var add = { file: d.file, where: oldWhere(d, c.section), quote: c.quote,
+                  prefix: c.prefix || '', suffix: c.suffix || '', body: c.body };
+      var there = comments.some(function(x){
+        return x.file === add.file && x.quote === add.quote && x.prefix === add.prefix && x.body === add.body;
+      });
+      if (there) return step(i + 1);
+      send({ op: 'add', comment: add }).then(function(){ step(i + 1); }, function(){ left.push(c); step(i + 1); });
+    })(0);
+  }
+
+  // an old comment kept the id of the heading above it; its trail is read off
+  // a copy of the document that is never shown
+  function oldWhere(d, id){
+    if (!id) return '';
+    var t = document.createElement('template');
+    t.innerHTML = d.html;
+    var sec = t.content.querySelector('[data-sec="' + CSS.escape(id) + '"]');
+    return sec ? trailAt(sec) : '';
+  }
 
   /* ---------------- live update ---------------- */
   // Only the page served by lowkey-doc --watch calls this; one opened from disk
@@ -1057,10 +1125,13 @@ export const APP_JS = String.raw`
   var TOP_EDGE = 78;         // below the sticky top bar
   var hold = null;
 
-  function applyUpdate(next, marks){
+  function applyUpdate(next, marks, notes){
     var old = byId, before = docs;
-    // while this page is saving a review, its own marks are the newest there are
+    // while this page is saving a review, its own marks are the newest there
+    // are; while it is saving a comment, the reply brings the newest comments
     if (marks && !rvSaving) reviews = marks;
+    var notesMoved = !!notes && !cmtSaving && JSON.stringify(notes) !== JSON.stringify(comments);
+    if (notesMoved) comments = notes;
     var navOf = function(list){
       return JSON.stringify(list.map(function(d){ return [d.id, d.title, d.badge, d.group, d.file, d.sections]; }));
     };
@@ -1095,7 +1166,10 @@ export const APP_JS = String.raw`
       return r;
     }
     if (navMoved || changed.indexOf(current) >= 0) patch(old[current], byId[current], r);
-    else paintReviews();
+    else {
+      paintReviews();
+      if (notesMoved) renderComments();
+    }
     return r;
   }
 
@@ -1626,6 +1700,7 @@ export const APP_JS = String.raw`
   var app = window.__lowkey_doc = {
     save: null,
     saveReviews: null,
+    saveComments: null,
     apply: applyUpdate,
     bring: bring,
     doc: function(id){ return byId[id]; }

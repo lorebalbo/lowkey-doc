@@ -79,7 +79,7 @@ export const LIVE_JS = String.raw`
     }).then(function(data){
       if (!app) return location.reload();
       version = data.version;
-      tell(app.apply(data.docs, data.reviews));
+      tell(app.apply(data.docs, data.reviews, data.comments));
     }).catch(function(err){
       say('Could not load the update: ' + (err && err.message || err), 'bad', null, 0);
     }).then(function(){
@@ -138,6 +138,22 @@ export const LIVE_JS = String.raw`
     }).then(function(r){
       return r.json().catch(function(){ return {}; }).then(function(body){
         if (!r.ok) throw new Error(body.error || 'HTTP ' + r.status);
+      });
+    });
+  };
+
+  /* ---------------- saving comments ---------------- */
+
+  // One change to docs.comments.json: { op: 'add', comment }, { op: 'edit',
+  // n, body } or { op: 'remove', n }. It resolves with the reply, which
+  // carries every comment, and the number an add was given.
+  if (app) app.saveComments = function(op){
+    return fetch('/__lowkey-doc/comments', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(op)
+    }).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(body){
+        if (!r.ok) throw new Error(body.error || 'HTTP ' + r.status);
+        return body;
       });
     });
   };

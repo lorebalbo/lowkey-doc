@@ -948,6 +948,7 @@ export const CSS_CMT = `
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .cmt-text{white-space:pre-wrap;overflow-wrap:anywhere}
 .cmt-foot{margin-top:9px;display:flex;align-items:center;gap:9px;font-size:11px;color:var(--faint)}
+.cmt-num{font-weight:var(--bold);color:var(--accent);font-variant-numeric:tabular-nums}
 .cmt-when{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cmt-act{padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:11px;
   cursor:pointer;border-bottom:1px solid transparent}
