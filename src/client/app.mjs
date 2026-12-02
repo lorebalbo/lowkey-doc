@@ -1414,51 +1414,18 @@ export const APP_JS = String.raw`
     setRuler.style.setProperty('--p', (clampPx(px) - MIN) / (MAX - MIN));
     setRuler.classList.toggle('fixed', !auto);
     setMarginIn.setAttribute('aria-valuetext', said);
-    if (!typing) setPx.value = px;
+    setPx.textContent = px + ' px';
     setPx.classList.toggle('auto', auto);
-    setPx.setAttribute('aria-valuenow', px);
-    setPx.setAttribute('aria-valuetext', said);
     setPxNarrow.textContent = auto ? 'Automatic' : px + ' px';
     setMarginAuto.setAttribute('aria-checked', auto ? 'true' : 'false');
     drawGuide();
   }
 
-  var typing = false, typeTimer = 0, selectOnUp = false;
   function setMargin(px){
     if (px === settings.margin) return showSettings();
     settings.margin = px;
     changed();
   }
-  function takeTyped(final){
-    clearTimeout(typeTimer);
-    var n = parseInt(setPx.value, 10);
-    if (!final && !(n >= MIN && n <= MAX)) return;
-    typing = false;
-    if (isNaN(n)) showSettings(); else setMargin(clampPx(n));
-  }
-  setPx.addEventListener('input', function(){
-    var digits = setPx.value.replace(/\D/g, '');
-    if (digits !== setPx.value) setPx.value = digits;
-    typing = true;
-    clearTimeout(typeTimer);
-    typeTimer = setTimeout(function(){ takeTyped(false); }, 400);
-  });
-  setPx.addEventListener('keydown', function(e){
-    if (e.key === 'Enter' && typing){ takeTyped(true); setPx.select(); }
-    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-    e.preventDefault();
-    var n = typing ? parseInt(setPx.value, 10) : NaN;
-    if (isNaN(n)) n = settings.margin == null ? marginNow() : settings.margin;
-    typing = false;
-    clearTimeout(typeTimer);
-    setMargin(clampPx(n + (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 10 : 1)));
-    setPx.select();
-  });
-  setPx.addEventListener('blur', function(){ if (typing) takeTyped(true); });
-  // a click into the field selects it to type over; the click's mouseup would clear that
-  setPx.addEventListener('mousedown', function(){ selectOnUp = document.activeElement !== setPx; });
-  setPx.addEventListener('mouseup', function(e){ if (selectOnUp) e.preventDefault(); selectOnUp = false; });
-  setPx.addEventListener('focus', function(){ setPx.select(); });
 
   var GAP = 4, SHORTEST = 32, ACROSS = '.head,.diagram,.table-wrap';
   var guideHover = false, onGuide = false, dragEdge = '', segs = [];
@@ -1662,8 +1629,6 @@ export const APP_JS = String.raw`
     if (!setOpen) return;
     setOpen = false;
     guideHover = onGuide = false;
-    typing = false;
-    clearTimeout(typeTimer);
     endDrag();
     drawGuide();
     var wasIn = setBox.contains(document.activeElement), lent = borrowed;

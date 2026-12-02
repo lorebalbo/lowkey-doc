@@ -244,11 +244,11 @@ a{color:inherit;text-decoration:none}
   border-radius:999px;cursor:pointer;color:var(--muted);transition:color .12s,background .12s,box-shadow .12s}
 .item:hover{color:var(--ink);background:var(--hover)}
 .item.active{color:var(--ink);background:rgb(var(--wash) / .035);box-shadow:inset 0 0 0 1px var(--line-2)}
-.num{flex:none;min-width:15px;font-size:11px;font-weight:var(--semi);color:var(--faint);
+.num{flex:none;align-self:baseline;min-width:15px;font-size:11px;font-weight:var(--semi);color:var(--faint);
   font-variant-numeric:tabular-nums;transition:color .12s}
 .item:hover .num{color:var(--muted)}
 .item.active .num{color:var(--accent)}
-.item-title{flex:1;min-width:0;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-title{flex:1;align-self:baseline;min-width:0;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item.active .item-title{font-weight:var(--semi)}
 .caret{width:13px;height:13px;flex:none;color:var(--faint);opacity:0;
   transition:transform .18s ease,opacity .15s}
@@ -259,7 +259,7 @@ a{color:inherit;text-decoration:none}
 .subs{display:none;position:relative;margin:2px 0 10px;padding:2px 0}
 .subs::before{content:"";position:absolute;left:20px;top:9px;bottom:9px;width:1px;background:var(--line)}
 .item.open+.subs{display:block}
-.sub{position:relative;display:flex;gap:8px;padding:4px 10px 4px 33px;border-radius:999px;
+.sub{position:relative;display:flex;align-items:baseline;gap:8px;padding:4px 10px 4px 33px;border-radius:999px;
   font-size:12.5px;color:var(--muted);cursor:pointer;transition:color .12s,background .12s}
 .sub::after{content:"";position:absolute;left:17px;top:50%;width:7px;height:7px;margin-top:-3.5px;
   border-radius:50%;background:var(--bg);border:1px solid var(--line);transition:.15s}
@@ -932,10 +932,10 @@ export const CSS_CMT = `
    A highlight and its card are two views of one comment, so hovering either
    lights both (.hot); clicking either pins the pair (.on). */
 .body-wrap{position:relative;display:flex;flex-direction:column;min-height:100vh}
-.cmt-hl{background:color-mix(in srgb,var(--accent) 16%,transparent);box-shadow:inset 0 -1px 0 color-mix(in srgb,var(--accent) 60%,transparent);border-radius:3px;padding:0 1px;
-  color:inherit;cursor:pointer;transition:background .12s,box-shadow .12s}
-.cmt-hl.hot{background:color-mix(in srgb,var(--accent) 26%,transparent);box-shadow:inset 0 -1px 0 color-mix(in srgb,var(--accent) 80%,transparent)}
-.cmt-hl.on{background:color-mix(in srgb,var(--accent) 34%,transparent);box-shadow:inset 0 -1px 0 var(--accent)}
+.cmt-hl{background:color-mix(in srgb,var(--accent) 16%,transparent);padding:0;border-radius:0;
+  color:inherit;cursor:pointer;transition:background .12s}
+.cmt-hl.hot{background:color-mix(in srgb,var(--accent) 26%,transparent)}
+.cmt-hl.on{background:color-mix(in srgb,var(--accent) 34%,transparent)}
 .cmt-layer{position:absolute;inset:0;pointer-events:none;z-index:2}
 .cmt-card{position:absolute;left:0;top:0;width:var(--cmt-w,264px);pointer-events:auto;padding:10px 12px;
   background:var(--surface);border:1px solid var(--line);border-radius:14px;cursor:pointer;
@@ -1052,14 +1052,8 @@ export const CSS_SETTINGS = `
 .set-own{margin-top:10px}
 .set-own .set-aside{margin-left:auto}
 
-.set-px{margin-left:auto;display:flex;align-items:baseline;gap:4px;
-  font-size:12.5px;font-weight:400;color:var(--quiet)}
-.set-px input{box-sizing:content-box;width:3ch;margin:-3px 0;padding:2px 6px;border:1px solid var(--line);border-radius:7px;
-  background:var(--surface);color:var(--ink);font:inherit;font-size:12.5px;line-height:20px;text-align:right;
-  font-variant-numeric:tabular-nums;outline:none;cursor:text;transition:border-color .15s,box-shadow .15s,color .15s}
-.set-px input:hover{border-color:var(--line-2)}
-.set-px input.auto{color:var(--muted)}
-.set-px input:focus{border-color:var(--accent-ring);box-shadow:0 0 0 3px var(--accent-soft);color:var(--ink)}
+.set-px{margin-left:auto;font-size:12.5px;font-weight:400;color:var(--ink);font-variant-numeric:tabular-nums}
+.set-px.auto{color:var(--muted)}
 .set-ruler{--p:0;position:relative;height:28px;margin:2px 10px 0 14px}
 .set-ruler svg{position:absolute;left:0;top:0;width:100%;height:20px;overflow:visible;
   fill:none;stroke:color-mix(in srgb,var(--faint) 80%,transparent);stroke-width:1;pointer-events:none}

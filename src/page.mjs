@@ -84,10 +84,9 @@ export function renderPage({ cfg, docs, reviews = {}, comments = [], fontCss, me
       <div class="set-group" id="set-margins" role="group" aria-labelledby="set-g-project">
         <h2 class="set-head" id="set-g-project">Project<span class="set-where" id="settings-status"></span></h2>
         <div class="set-name">
-          <label id="set-margin-lbl" for="set-margin-px">Side margins</label>
+          <label id="set-margin-lbl" for="set-margin">Side margins</label>
           <span class="set-aside set-narrow">on wide screens</span>
-          <span class="set-px"><input id="set-margin-px" type="text" inputmode="numeric" maxlength="3" autocomplete="off"
-            spellcheck="false" role="spinbutton" aria-valuemin="${MARGIN_MIN}" aria-valuemax="${MARGIN_MAX}">px</span>
+          <span class="set-px" id="set-margin-px" aria-hidden="true"></span>
           <span class="set-narrow" id="set-margin-ro"></span>
         </div>
         <div class="set-ruler" id="set-ruler">
