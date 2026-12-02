@@ -851,15 +851,20 @@ export const APP_JS = String.raw`
     var side = roomR >= roomL ? 'right' : 'left';
     var room = Math.max(roomL, roomR) - EDGE * 2;
     var dots = room < CARD_MIN;
-    var w = dots ? 22 : Math.floor(Math.min(CARD_MAX, room));
     layer.classList.toggle('dots', dots);
-    layer.style.setProperty('--cmt-w', w + 'px');
+    layer.style.setProperty('--cmt-w', Math.floor(Math.min(CARD_MAX, room)) + 'px');
 
-    var x = side === 'right' ? (dr.right - wr.left + EDGE) : (dr.left - wr.left - EDGE - w);
+    // past the column; a dot with no room there sits midway between the text and the window's edge
+    var edge = side === 'right' ? dr.right - wr.left + EDGE : dr.left - wr.left - EDGE;
+    var pad = getComputedStyle(body);
+    var textR = dr.right - wr.left - parseFloat(pad.paddingRight), textL = dr.left - wr.left + parseFloat(pad.paddingLeft);
     var floor = -1e9;
     cards.forEach(function(card){
       var top = card._mark ? (card._mark.getBoundingClientRect().top - wr.top) : 0;
       if (top < floor) top = floor;
+      var cw = card.offsetWidth;
+      var x = side === 'right' ? edge : edge - cw;
+      if (dots) x = side === 'right' ? Math.min(x, (textR + wr.width - cw) / 2) : Math.max(x, (textL - cw) / 2);
       card.style.left = Math.round(x) + 'px';
       card.style.top = Math.round(top) + 'px';
       floor = top + card.offsetHeight + CARD_GAP;

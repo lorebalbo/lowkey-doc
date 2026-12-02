@@ -648,6 +648,7 @@ mark{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--ink
   .docnav-btn.next{grid-column:1;text-align:left}
   .head{width:calc(100% - 20px);margin-top:14px;padding-block:34px 36px}
   .head h1{font-size:29px}
+  .body-wrap:has(>.cmt-layer.dots>.cmt-card) .doc{padding-right:46px}
   .rv-bar{position:static;margin-top:18px}
 }
 /* Not enough room beside the column to hang the arrow and the number in:
@@ -955,8 +956,9 @@ export const CSS_CMT = `
 .cmt-act:hover{color:var(--ink);border-bottom-color:var(--ink)}
 .cmt-lost{margin:0 0 5px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
 
-/* tight gutters: the card shrinks to a numbered dot, opened as a popover */
-.cmt-layer.dots .cmt-card{width:22px;height:22px;padding:0;border-radius:50%;
+/* tight gutters: the card shrinks to a numbered dot, opened as a popover; a
+   long number stretches it into a pill */
+.cmt-layer.dots .cmt-card{width:auto;min-width:22px;height:22px;padding:0 4px;border-radius:11px;
   background:var(--dg-hot-soft);border-color:color-mix(in srgb,var(--accent) 60%,transparent);display:grid;place-items:center;overflow:hidden}
 .cmt-layer.dots .cmt-card.hot,.cmt-layer.dots .cmt-card.on{background:color-mix(in srgb,var(--accent) 28%,transparent);border-color:var(--accent)}
 .cmt-layer.dots .cmt-full{display:none}
