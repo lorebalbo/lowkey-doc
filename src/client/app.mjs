@@ -804,11 +804,8 @@ export const APP_JS = String.raw`
 
     // Words gone from the document take their comment out of its sentence, not
     // out of the project: the file may be half saved, or on another branch.
-    // Those comments lead the margin, folded under one line.
-    if (lost.length){
-      layer.appendChild(goneHead(lost.length));
-      lost.forEach(function(c){ layer.appendChild(cardFor(c, null)); });
-    }
+    // Those comments lead the margin, in one box that folds.
+    if (lost.length) layer.appendChild(goneBox(lost));
     found.forEach(function(f){ layer.appendChild(cardFor(f.c, f.marks[0])); });
     place();
   }
@@ -819,8 +816,8 @@ export const APP_JS = String.raw`
     return n;
   }
 
-  // what a comment says, and its foot: number, time, Edit and Delete. Its card
-  // and its popover both show these; rect() is where Edit opens the editor.
+  // what a comment says, and its foot: number, time, Edit and Delete. Its card,
+  // its popover and its endnote all show these; rect() is where Edit opens the editor.
   function cmtParts(box, c, rect){
     box.appendChild(el('div', 'cmt-quote', c.quote));
     box.appendChild(el('div', 'cmt-text', c.body));
@@ -842,34 +839,59 @@ export const APP_JS = String.raw`
   function cardFor(c, mark){
     var card = el('div', 'cmt-card');
     card.dataset.cmt = c.n;
-    card._mark = mark || null;
+    card._mark = mark;
     card.appendChild(el('span', 'cmt-face', String(c.n)));
-    // a comment on removed text has no words to point at, only its card
-    var at = mark || card;
     var full = el('div', 'cmt-full');
-    cmtParts(full, c, function(){ return at.getBoundingClientRect(); });
+    cmtParts(full, c, function(){ return mark.getBoundingClientRect(); });
     card.appendChild(full);
     card.addEventListener('click', function(){
-      focusCmt(String(c.n), !!mark);
-      if (layerEl().classList.contains('dots')) openRead(c, at.getBoundingClientRect());
+      focusCmt(String(c.n), true);
+      if (layerEl().classList.contains('dots')) openRead(c, mark.getBoundingClientRect());
     });
     return card;
   }
 
-  function goneHead(n){
-    var head = el('button', 'cmt-fold');
+  // an endnote: the number leads, and divs only, as live update counts the
+  // page's blocks (BLOCKS) to judge how much of it changed. rect() is where
+  // Edit opens the editor, the entry itself unless given.
+  function goneEntry(c, rect){
+    var item = el('div', 'cmt-gone-item');
+    cmtParts(item, c, rect || function(){ return item.getBoundingClientRect(); });
+    item.insertBefore(item.querySelector('.cmt-num'), item.firstChild);
+    return item;
+  }
+
+  // one box at the top of the margin: a line that folds, and under it the
+  // comments as endnotes. A dot has no room for them, so it opens a popover.
+  function goneBox(lost){
+    var box = el('div', 'cmt-fold');
+    var head = el('button', 'cmt-fold-head');
     head.type = 'button';
-    head.title = n + (n === 1 ? ' comment' : ' comments') + ' on removed text';
+    head.title = lost.length + (lost.length === 1 ? ' comment' : ' comments') + ' on removed text';
     head.innerHTML = FOLD;
     head.appendChild(el('span', 'cmt-fold-txt', head.title));
     head.setAttribute('aria-expanded', goneOpen);
+    var list = el('div', 'cmt-gone-list');
+    list.hidden = !goneOpen;
+    lost.forEach(function(c){ list.appendChild(goneEntry(c)); });
+    box.appendChild(head);
+    box.appendChild(list);
     head.addEventListener('click', function(){
+      if (layerEl().classList.contains('dots')){
+        var r = head.getBoundingClientRect();
+        pop.textContent = '';
+        pop.appendChild(el('div', 'cmt-gone-label', head.title));
+        lost.forEach(function(c){ pop.appendChild(goneEntry(c, function(){ return r; })); });
+        placePop(r);
+        return;
+      }
       goneOpen = !goneOpen;
       keep('cmt-gone-open', goneOpen ? '1' : '');
       head.setAttribute('aria-expanded', goneOpen);
+      list.hidden = !goneOpen;
       place();
     });
-    return head;
+    return box;
   }
 
   // the gutter with more room wins; too tight for a readable card and it becomes a dot
@@ -879,10 +901,7 @@ export const APP_JS = String.raw`
     if (!wrap || !body || !layer || !cmtOn) return;
     var cards = [].slice.call(layer.children);
     if (!cards.length) return;
-    // a card folds away with its mark's section; one on removed text, with its group
-    cards.forEach(function(card){
-      card.hidden = card._mark ? !card._mark.offsetParent : !!card.dataset.cmt && !goneOpen;
-    });
+    cards.forEach(function(card){ card.hidden = !!card._mark && !card._mark.offsetParent; });
     cards = cards.filter(function(card){ return !card.hidden; });
     if (!cards.length) return;
 

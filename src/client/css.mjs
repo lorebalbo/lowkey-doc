@@ -648,7 +648,7 @@ mark{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--ink
   .docnav-btn.next{grid-column:1;text-align:left}
   .head{width:calc(100% - 20px);margin-top:14px;padding-block:34px 36px}
   .head h1{font-size:29px}
-  .body-wrap:has(>.cmt-layer.dots>.cmt-card) .doc{padding-right:46px}
+  .body-wrap:has(>.cmt-layer.dots>:is(.cmt-card,.cmt-fold)) .doc{padding-right:46px}
   .rv-bar{position:static;margin-top:18px}
 }
 /* Not enough room beside the column to hang the arrow and the number in:
@@ -955,15 +955,29 @@ export const CSS_CMT = `
   cursor:pointer;border-bottom:1px solid transparent}
 .cmt-act:hover{color:var(--ink);border-bottom-color:var(--ink)}
 
-/* comments on removed text fold under one card-shaped line at the top of the
-   margin, with the chevron the sections fold by */
-.cmt-fold{position:absolute;left:0;top:0;width:var(--cmt-w,264px);pointer-events:auto;padding:10px 12px;
-  display:flex;align-items:flex-start;gap:7px;background:var(--surface);border:1px solid var(--line);border-radius:14px;
-  color:var(--muted);font:inherit;font-size:12.5px;line-height:1.55;text-align:left;text-wrap:balance;cursor:pointer;
+/* comments on removed text wait in one card-shaped box at the top of the
+   margin, folded under a line with the chevron the sections fold by. Open, it
+   lists them as endnotes: the quote struck through, its rule grey, as nothing
+   on the page is lit for it */
+.cmt-fold{position:absolute;left:0;top:0;width:var(--cmt-w,264px);pointer-events:auto;
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;font-size:12.5px;line-height:1.55;
   transition:border-color .15s ease}
-.cmt-fold:hover{border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
-.cmt-fold svg{flex:none;width:12px;height:12px;margin-top:4px;color:var(--faint);transition:transform .18s ease}
-.cmt-fold[aria-expanded="false"] svg{transform:rotate(-90deg)}
+.cmt-fold:has(>.cmt-fold-head:hover){border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.cmt-fold-head{width:100%;padding:10px 12px;display:flex;align-items:flex-start;gap:7px;background:none;border:0;
+  border-radius:inherit;color:var(--muted);font:inherit;text-align:left;text-wrap:balance;cursor:pointer}
+.cmt-fold-head svg{flex:none;width:12px;height:12px;margin-top:4px;color:var(--faint);transition:transform .18s ease}
+.cmt-fold-head[aria-expanded="false"] svg{transform:rotate(-90deg)}
+.cmt-gone-list{margin:0 12px;padding:12px 0;border-top:1px solid var(--line)}
+.cmt-gone-label{margin-bottom:12px;font-size:10px;font-weight:var(--bold);letter-spacing:.11em;
+  text-transform:uppercase;color:var(--faint)}
+.cmt-gone-item{display:grid;grid-template-columns:minmax(2ch,max-content) minmax(0,1fr);column-gap:8px}
+.cmt-gone-item+.cmt-gone-item{margin-top:20px}
+.cmt-gone-item>.cmt-num{grid-row:span 3;font-size:12px;line-height:1.45}
+.cmt-gone-item>.cmt-quote{grid-column:2;margin-bottom:5px;border-left-color:var(--line-2);
+  text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--faint) 75%,transparent)}
+.cmt-gone-item>.cmt-text,.cmt-gone-item>.cmt-foot{grid-column:2}
+.cmt-gone-item>.cmt-foot{margin-top:5px}
+.cmt-gone-item .cmt-when{flex:0 1 auto}
 
 /* tight gutters: the card shrinks to a numbered dot, opened as a popover; a
    long number stretches it into a pill */
@@ -973,9 +987,10 @@ export const CSS_CMT = `
 .cmt-layer.dots .cmt-full{display:none}
 .cmt-layer.dots .cmt-face{display:block;font-size:11px;font-weight:var(--bold);color:var(--accent);
   font-variant-numeric:tabular-nums}
-.cmt-layer.dots .cmt-fold{width:22px;height:22px;padding:0;border-radius:11px;align-items:center;justify-content:center}
-.cmt-layer.dots .cmt-fold svg{margin:0}
-.cmt-layer.dots .cmt-fold-txt{display:none}
+.cmt-layer.dots .cmt-fold{width:22px;height:22px;border-radius:11px}
+.cmt-layer.dots .cmt-fold-head{height:100%;padding:0;align-items:center;justify-content:center}
+.cmt-layer.dots .cmt-fold-head svg{margin:0;transform:rotate(-90deg)}
+.cmt-layer.dots .cmt-fold-txt,.cmt-layer.dots .cmt-gone-list{display:none}
 
 /* ---- comments: floating bits ---- */
 .cmt-add{position:fixed;z-index:9;padding:5px 13px;background:var(--ink);color:var(--on-ink);border:0;
