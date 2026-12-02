@@ -36,6 +36,7 @@ export const APP_JS = String.raw`
 
   var CARET = '<svg class="caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 4l4 4-4 4"/></svg>';
   var CHECK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M5.3 8.2l1.9 1.9 3.6-3.9"/></svg>';
+  var FOLD = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6L8 10.5 12.5 6"/></svg>';
 
   function buildNav(){
     var group = null;
@@ -603,6 +604,7 @@ export const APP_JS = String.raw`
   var comments = DATA.comments || [];
   var cmtSaving = 0;
   var cmtOn = CMT_ON && recall('cmt-off') !== '1';
+  var goneOpen = recall('cmt-gone-open') === '1';
   var pending = null, ro = null, placeTick = false;
   var addBtn = document.getElementById('cmt-add');
   var pop = document.getElementById('cmt-pop');
@@ -794,16 +796,19 @@ export const APP_JS = String.raw`
     var found = [], lost = [];
     list.forEach(function(c){
       var at = locate(flat, c);
-      if (at) found.push({ c: c, from: at[0] }); else lost.push(c);
+      if (at) found.push({ c: c, at: at }); else lost.push(c);
     });
-    found.sort(function(x, y){ return y.from - x.from; });
-    found.forEach(function(f){
-      var at = locate(flat, f.c);
-      f.marks = at ? paintRange(flat, at[0], at[1], f.c.n) : [];
-    });
-    found.sort(function(x, y){ return x.from - y.from; });
+    found.sort(function(x, y){ return y.at[0] - x.at[0]; });
+    found.forEach(function(f){ f.marks = paintRange(flat, f.at[0], f.at[1], f.c.n); });
+    found.sort(function(x, y){ return x.at[0] - y.at[0]; });
 
-    lost.forEach(function(c){ layer.appendChild(cardFor(c, null)); });
+    // Words gone from the document take their comment out of its sentence, not
+    // out of the project: the file may be half saved, or on another branch.
+    // Those comments lead the margin, folded under one line.
+    if (lost.length){
+      layer.appendChild(goneHead(lost.length));
+      lost.forEach(function(c){ layer.appendChild(cardFor(c, null)); });
+    }
     found.forEach(function(f){ layer.appendChild(cardFor(f.c, f.marks[0])); });
     place();
   }
@@ -814,16 +819,11 @@ export const APP_JS = String.raw`
     return n;
   }
 
-  function cardFor(c, mark){
-    var card = el('div', 'cmt-card');
-    card.dataset.cmt = c.n;
-    card._mark = mark || null;
-    card.appendChild(el('span', 'cmt-face', String(c.n)));
-
-    var full = el('div', 'cmt-full');
-    if (!mark) full.appendChild(el('div', 'cmt-lost', 'text not found'));
-    full.appendChild(el('div', 'cmt-quote', c.quote));
-    full.appendChild(el('div', 'cmt-text', c.body));
+  // what a comment says, and its foot: number, time, Edit and Delete. Its card
+  // and its popover both show these; rect() is where Edit opens the editor.
+  function cmtParts(box, c, rect){
+    box.appendChild(el('div', 'cmt-quote', c.quote));
+    box.appendChild(el('div', 'cmt-text', c.body));
     var foot = el('div', 'cmt-foot');
     foot.appendChild(numEl(c));
     foot.appendChild(el('span', 'cmt-when', when(c.at)));
@@ -831,19 +831,45 @@ export const APP_JS = String.raw`
     var del = el('button', 'cmt-act', 'Delete');
     foot.appendChild(edit);
     foot.appendChild(del);
-    full.appendChild(foot);
-    card.appendChild(full);
-
+    box.appendChild(foot);
     edit.addEventListener('click', function(e){
       e.stopPropagation();
-      if (canSave()) openEdit(c, (card._mark || card).getBoundingClientRect());
+      if (canSave()) openEdit(c, rect());
     });
     del.addEventListener('click', function(e){ e.stopPropagation(); armDelete(del, c); });
+  }
+
+  function cardFor(c, mark){
+    var card = el('div', 'cmt-card');
+    card.dataset.cmt = c.n;
+    card._mark = mark || null;
+    card.appendChild(el('span', 'cmt-face', String(c.n)));
+    // a comment on removed text has no words to point at, only its card
+    var at = mark || card;
+    var full = el('div', 'cmt-full');
+    cmtParts(full, c, function(){ return at.getBoundingClientRect(); });
+    card.appendChild(full);
     card.addEventListener('click', function(){
-      focusCmt(String(c.n), true);
-      if (layerEl().classList.contains('dots')) openRead(c, (card._mark || card).getBoundingClientRect());
+      focusCmt(String(c.n), !!mark);
+      if (layerEl().classList.contains('dots')) openRead(c, at.getBoundingClientRect());
     });
     return card;
+  }
+
+  function goneHead(n){
+    var head = el('button', 'cmt-fold');
+    head.type = 'button';
+    head.title = n + (n === 1 ? ' comment' : ' comments') + ' on removed text';
+    head.innerHTML = FOLD;
+    head.appendChild(el('span', 'cmt-fold-txt', head.title));
+    head.setAttribute('aria-expanded', goneOpen);
+    head.addEventListener('click', function(){
+      goneOpen = !goneOpen;
+      keep('cmt-gone-open', goneOpen ? '1' : '');
+      head.setAttribute('aria-expanded', goneOpen);
+      place();
+    });
+    return head;
   }
 
   // the gutter with more room wins; too tight for a readable card and it becomes a dot
@@ -853,7 +879,10 @@ export const APP_JS = String.raw`
     if (!wrap || !body || !layer || !cmtOn) return;
     var cards = [].slice.call(layer.children);
     if (!cards.length) return;
-    cards.forEach(function(card){ card.hidden = !!(card._mark && !card._mark.offsetParent); });
+    // a card folds away with its mark's section; one on removed text, with its group
+    cards.forEach(function(card){
+      card.hidden = card._mark ? !card._mark.offsetParent : !!card.dataset.cmt && !goneOpen;
+    });
     cards = cards.filter(function(card){ return !card.hidden; });
     if (!cards.length) return;
 
@@ -871,7 +900,7 @@ export const APP_JS = String.raw`
     var textR = dr.right - wr.left - parseFloat(pad.paddingRight), textL = dr.left - wr.left + parseFloat(pad.paddingLeft);
     var floor = -1e9;
     cards.forEach(function(card){
-      var top = card._mark ? (card._mark.getBoundingClientRect().top - wr.top) : 0;
+      var top = card._mark ? (card._mark.getBoundingClientRect().top - wr.top) : dr.top - wr.top;
       if (top < floor) top = floor;
       var cw = card.offsetWidth;
       var x = side === 'right' ? edge : edge - cw;
@@ -985,19 +1014,8 @@ export const APP_JS = String.raw`
 
   function openRead(c, rect){
     pop.textContent = '';
-    pop.appendChild(el('div', 'cmt-quote', c.quote));
-    pop.appendChild(el('div', 'cmt-text', c.body));
-    var foot = el('div', 'cmt-foot');
-    foot.appendChild(numEl(c));
-    foot.appendChild(el('span', 'cmt-when', when(c.at)));
-    var edit = el('button', 'cmt-act', 'Edit');
-    var del = el('button', 'cmt-act', 'Delete');
-    foot.appendChild(edit);
-    foot.appendChild(del);
-    pop.appendChild(foot);
+    cmtParts(pop, c, function(){ return rect; });
     placePop(rect);
-    edit.addEventListener('click', function(){ if (canSave()) openEdit(c, rect); });
-    del.addEventListener('click', function(){ armDelete(del, c); });
   }
 
   // two taps rather than a blocking confirm dialog
@@ -1024,7 +1042,7 @@ export const APP_JS = String.raw`
 
   if (CMT_ON){
     document.addEventListener('mouseup', function(e){
-      if (near(e, '#cmt-add') || near(e, '.cmt-pop') || near(e, '.cmt-card')) return;
+      if (near(e, '#cmt-add') || near(e, '.cmt-pop') || near(e, '.cmt-layer')) return;
       setTimeout(function(){
         if (!cmtOn) return;
         var cap = capture();

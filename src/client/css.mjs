@@ -954,7 +954,16 @@ export const CSS_CMT = `
 .cmt-act{padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:11px;
   cursor:pointer;border-bottom:1px solid transparent}
 .cmt-act:hover{color:var(--ink);border-bottom-color:var(--ink)}
-.cmt-lost{margin:0 0 5px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+
+/* comments on removed text fold under one card-shaped line at the top of the
+   margin, with the chevron the sections fold by */
+.cmt-fold{position:absolute;left:0;top:0;width:var(--cmt-w,264px);pointer-events:auto;padding:10px 12px;
+  display:flex;align-items:flex-start;gap:7px;background:var(--surface);border:1px solid var(--line);border-radius:14px;
+  color:var(--muted);font:inherit;font-size:12.5px;line-height:1.55;text-align:left;text-wrap:balance;cursor:pointer;
+  transition:border-color .15s ease}
+.cmt-fold:hover{border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.cmt-fold svg{flex:none;width:12px;height:12px;margin-top:4px;color:var(--faint);transition:transform .18s ease}
+.cmt-fold[aria-expanded="false"] svg{transform:rotate(-90deg)}
 
 /* tight gutters: the card shrinks to a numbered dot, opened as a popover; a
    long number stretches it into a pill */
@@ -964,6 +973,9 @@ export const CSS_CMT = `
 .cmt-layer.dots .cmt-full{display:none}
 .cmt-layer.dots .cmt-face{display:block;font-size:11px;font-weight:var(--bold);color:var(--accent);
   font-variant-numeric:tabular-nums}
+.cmt-layer.dots .cmt-fold{width:22px;height:22px;padding:0;border-radius:11px;align-items:center;justify-content:center}
+.cmt-layer.dots .cmt-fold svg{margin:0}
+.cmt-layer.dots .cmt-fold-txt{display:none}
 
 /* ---- comments: floating bits ---- */
 .cmt-add{position:fixed;z-index:9;padding:5px 13px;background:var(--ink);color:var(--on-ink);border:0;
