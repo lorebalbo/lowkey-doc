@@ -117,6 +117,12 @@ ok(nested.outline[0].sig === null && edited.outline[0].kids[0].sig !== nested.ou
 ok(multi.sig !== lede('# L\n\n> First paragraph.\n>\n> Second, edited.\n\n---\n\n> A quote in the body.\n').sig,
   'the standfirst is part of what a review of the document covers');
 ok((nested.html.match(/<button class="rv"/g) || []).length === 4, 'every section heading has a Reviewed button');
+
+// a heading that numbers itself after an anchor keeps that number, and shows it once
+const marked = lede('# L\n\n## <a id="comments"></a>5. Comments\n\nText.\n').html;
+ok(marked.includes('<span class="sec-num">5</span>') && marked.includes('<span class="sec-txt"><a id="comments"></a>Comments</span>'),
+  'a heading numbered after an anchor shows its number in the margin only');
+
 const noReviews = buildDoc({ file: 'L.md', rel: 'L.md', group: '' }, new Map([['L.md', 'l']]), { ...cfg, reviews: false }, '# L\n\n## A\n');
 ok(!noReviews.html.includes('class="rv"'), '"reviews": false leaves the buttons out');
 ok(html.includes('"reviews":true'), 'the page is told reviews are on');
@@ -240,6 +246,9 @@ const c2 = await add('twice', 'Two.');
 ok(c1.n === 1 && c2.n === 2 && c2.comments.map((c) => c.n).join() === '1,2', 'two comments are numbered 1 and 2');
 const gone = [await comment({ op: 'remove', n: 1 }), await comment({ op: 'remove', n: 1 })];
 const c3 = await add('Edited twice', 'Three.');
+const twins = await Promise.all([add('Edited twice', 'Three.'), add('Edited twice', 'Three.')]);
+ok(twins.every((r) => r.n === 3 && r.comments.map((c) => c.n).join() === '2,3'),
+  'the same comment sent twice at once, as two tabs moving it would, is kept once');
 ok(gone.every((r) => r.status === 200) && c3.n === 3 && c3.comments.map((c) => c.n).join() === '2,3',
   'a deleted number is never handed out again, and deleting a comment twice is no error');
 await new Promise((done) => setTimeout(done, 5));
