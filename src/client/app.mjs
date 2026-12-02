@@ -683,8 +683,7 @@ export const APP_JS = String.raw`
   }
 
   // Where a node is, in words: the headings around it, outermost first, as the
-  // page numbers them - "5. Comments > 5.1 Storage". A heading that writes its
-  // own number after an anchor shows it in its text as well; it is said once.
+  // page numbers them - "5. Comments > 5.1 Storage".
   function trailAt(node){
     var steps = [];
     for (var p = node; p; p = p.parentNode){
@@ -692,8 +691,6 @@ export const APP_JS = String.raw`
       var head = p.querySelector(':scope > .sec-head');
       var num = head.querySelector('.sec-num').textContent;
       var text = head.querySelector('.sec-txt').textContent.replace(/\s+/g, ' ').trim();
-      var own = text.match(/^(\d+(?:\.\d+)*)[.)]?\s+/);
-      if (own && own[1] === num) text = text.slice(own[0].length);
       steps.unshift(num + (num.indexOf('.') < 0 ? '. ' : ' ') + text);
     }
     return steps.join(' > ');

@@ -20,6 +20,8 @@ const REVIEW_BTN = '<button class="rv" type="button" aria-pressed="false" aria-l
 const HEAD_RE = /^<h([1-6]) id="([^"]+)">([\s\S]*)<\/h[1-6]>$/;
 const ANCHOR_RE = /^<a class="h-anchor"[^>]*>#<\/a>/;
 export const SECNUM_RE = /^(\d+(?:\.\d+)*)[.)]?\s+(?=\S)/;
+// empty anchors an author puts before the words, as in ## <a id="x"></a>5. Comments
+const MARKS_RE = /^(?:<a\b[^>]*><\/a>\s*)*/;
 
 export function nestSections(blocks, ctx) {
   // A --- written just above a heading is the author drawing the section break
@@ -62,10 +64,11 @@ function emitSections(node, prefix, ctx) {
     // A heading that numbers itself keeps its own number: the prose around it
     // says things like "the diagram in 1.2", and a second number invented here
     // would both duplicate it and contradict the cross-reference.
-    const own = text.match(SECNUM_RE);
+    const marks = text.match(MARKS_RE)[0];
+    const own = text.slice(marks.length).match(SECNUM_RE);
     const num = own ? own[1].split('.') : prefix.concat(n);
     const label = num.join('.');
-    if (own) text = text.slice(own[0].length);
+    if (own) text = marks + text.slice(marks.length + own[0].length);
     ctx.numbers.set(kid.id, label);
 
     const head = '<h' + kid.level + ' id="' + kid.id + '" class="sec-head">' +
