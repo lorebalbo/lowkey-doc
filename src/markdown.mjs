@@ -482,16 +482,17 @@ function renderList(lines, base, ordered, ctx) {
     const m = listMark(l);
     if (m && m[1].length === base) {
       if (cur) items.push(cur);
-      cur = [m[3]];
+      // w: the marker and the spaces after it, so the item's content column past base
+      cur = { lines: [m[3]], w: m[0].length - m[3].length - base };
     } else if (cur) {
-      cur.push(l.length >= base ? l.slice(base) : l.trim());
+      cur.lines.push(l.length >= base ? l.slice(base) : l.trim());
     }
   }
   if (cur) items.push(cur);
 
-  const html = items.map((item) => {
+  const html = items.map(({ lines: [first, ...rest], w }) => {
     // dedent continuation lines to the item's own content column
-    const body = [item[0], ...item.slice(1).map((l) => l.replace(/^ {1,4}/, ''))];
+    const body = [first, ...rest.map((l) => l.replace(new RegExp('^ {1,' + w + '}'), ''))];
     let h = renderBlocks(body, ctx);
     if (/^<p>[\s\S]*<\/p>$/.test(h) && h.indexOf('<p>', 1) === -1 && !/<(ul|ol|pre|table|blockquote|h[1-6]|div)/.test(h)) {
       h = h.slice(3, -4);
