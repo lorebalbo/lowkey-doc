@@ -69,6 +69,10 @@ export function applyComment({ next, comments }, op, files, at) {
       const c = op.comment || {};
       if (!files.has(c.file)) return { error: 'No such document' };
       if (!isText(c.quote) || !isText(c.body)) return { error: 'A comment needs a quote and some text' };
+      // the same words on the same spot are one comment, however often they are sent
+      const twin = comments.find((x) => x.file === c.file && x.quote === c.quote &&
+        x.prefix === str(c.prefix) && x.suffix === str(c.suffix) && x.body === c.body);
+      if (twin) return { next, comments, n: twin.n };
       const n = fresh(next, comments);
       return { next: n + 1, comments: [...comments, record({ ...c, n, at })], n };
     }

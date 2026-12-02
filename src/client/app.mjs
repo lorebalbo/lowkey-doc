@@ -1069,10 +1069,10 @@ export const APP_JS = String.raw`
 
   /* Comments used to be kept in the reader's browser. The page served by
      lowkey-doc --watch moves any still there into the project, oldest first,
-     so their numbers follow the order they were written in. One the project
-     already has - moved from another tab, or on a visit whose reply never
-     came - is not added twice. Any that cannot be moved, on a document since
-     removed say, stay in the browser. */
+     so their numbers follow the order they were written in. The project never
+     takes one it already has, so two tabs moving the same comment, or a visit
+     whose reply never came, cannot add it twice. Any that cannot be moved, on
+     a document since removed say, stay in the browser. */
   function moveOldComments(){
     if (!app.saveComments) return;
     var old;
@@ -1091,10 +1091,6 @@ export const APP_JS = String.raw`
       if (!d){ left.push(c); return step(i + 1); }
       var add = { file: d.file, where: oldWhere(d, c.section), quote: c.quote,
                   prefix: c.prefix || '', suffix: c.suffix || '', body: c.body };
-      var there = comments.some(function(x){
-        return x.file === add.file && x.quote === add.quote && x.prefix === add.prefix && x.body === add.body;
-      });
-      if (there) return step(i + 1);
       send({ op: 'add', comment: add }).then(function(){ step(i + 1); }, function(){ left.push(c); step(i + 1); });
     })(0);
   }
