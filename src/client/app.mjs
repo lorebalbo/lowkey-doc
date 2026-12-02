@@ -598,6 +598,7 @@ export const APP_JS = String.raw`
 
   var CMT_ON = CFG.comments !== false;
   var CARD_MAX = 264, CARD_MIN = 176, CARD_GAP = 10, EDGE = 12;
+  var QUOTE_MAX = 600;
   var READ_ONLY = 'Comments are saved to the project by lowkey-doc --watch. This page was opened from its file, so it can only show them.';
   var comments = DATA.comments || [];
   var cmtSaving = 0;
@@ -710,7 +711,7 @@ export const APP_JS = String.raw`
     var b = posOf(flat, r.endContainer, r.endOffset);
     if (a < 0 || b < 0 || b <= a) return null;
     var quote = flat.text.slice(a, b).trim();
-    if (quote.length < 2 || quote.length > 600) return null;
+    if (quote.length < 2 || quote.length > QUOTE_MAX) return null;
     a = flat.text.indexOf(quote, Math.max(0, a - 8));
     if (a < 0) return null;
     b = a + quote.length;
@@ -735,6 +736,16 @@ export const APP_JS = String.raw`
     if (c.suffix){
       at = t.indexOf(c.quote + c.suffix);
       if (at >= 0) return [at, at + c.quote.length];
+    }
+    // reworded in place: the comment moves onto what now sits between its context,
+    // a surer home than its old words found somewhere else
+    if (c.prefix && c.suffix){
+      var from = t.indexOf(c.prefix), to = from < 0 ? -1 : t.indexOf(c.suffix, from + c.prefix.length);
+      var gap = to < 0 ? '' : t.slice(from + c.prefix.length, to), words = gap.trim();
+      if (words && words.length <= QUOTE_MAX){
+        at = from + c.prefix.length + gap.indexOf(words);
+        return [at, at + words.length];
+      }
     }
     at = t.indexOf(c.quote);
     return at >= 0 ? [at, at + c.quote.length] : null;
