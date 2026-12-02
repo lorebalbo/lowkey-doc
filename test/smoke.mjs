@@ -105,6 +105,27 @@ ok(tight.subtitle === '<p>The lede.</p>' && tight.html.includes('<hr>'), 'a rule
 ok(lede('# L\n\nSome *italic\nacross a break* here.\n').html.includes('<em>italic\nacross a break</em>'),
   'italics may run across a line break');
 
+// a hard-wrapped line in a nested list item stays in that item
+const list = (md) => lede('# L\n\n' + md + '\n').html.replace(/>\s+</g, '><');
+const wrapped = list(`- **Which account.** The form shows the address. Two examples:
+  - Dario taps **Forgot password** on a shared phone. Marta then signs in, and Dario
+    opens the password link. The form shows Dario's address.
+  - A person asks for a password link and sends the email to Marta. Marta's
+    phone did not ask for the link.`);
+const inner = wrapped.slice(wrapped.indexOf('<ul>', 1));
+ok(inner.startsWith('<ul><li>Dario taps <strong>Forgot password</strong> on a shared phone. Marta then signs in, and Dario\n' +
+  'opens the password link. The form shows Dario\'s address.</li><li>A person asks for a password link and sends the email to Marta. Marta\'s\n' +
+  'phone did not ask for the link.</li></ul>'), 'each wrapped line stays inside its own nested list item - got ' + wrapped);
+ok(!inner.includes('<p>'), 'no paragraph falls out between or after the nested items');
+ok(list('- outer\n    - inner one\n      wrapped inner\n    - inner two') ===
+  '<ul><li><p>outer</p><ul><li>inner one\nwrapped inner</li><li>inner two</li></ul></li></ul>',
+  'a nested list indented four spaces keeps its wrapped line');
+ok(list('1. first\n   - nested\n     wrapped\n2. second') ===
+  '<ol><li><p>first</p><ul><li>nested\nwrapped</li></ul></li><li>second</li></ol>',
+  'bullets nested in a numbered item keep their wrapped line');
+ok(list('- top item that wraps\n  onto a second line\n- next') === '<ul><li>top item that wraps\nonto a second line</li><li>next</li></ul>',
+  'a wrapped top-level item stays one item');
+
 // reviews: every section carries its button, and the page gets the outline the marks roll up through,
 // with a fingerprint of the words each part holds of its own
 const nested = lede('# L\n\n## A\n\n### A1\n\nOne.\n\n### A2\n\nTwo.\n\n## B\n\nThree.\n');
