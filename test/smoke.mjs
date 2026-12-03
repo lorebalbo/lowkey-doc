@@ -313,6 +313,24 @@ const conflicted = await comment({ op: 'add', comment: quoted('Edited', 'Five.')
 ok(conflicted.status === 500 && /could not be read/.test((await conflicted.json()).error) &&
   fs.readFileSync(commentsFile, 'utf8') === '<<<<<<< HEAD\n', 'a comments file that cannot be read is never written over');
 fs.writeFileSync(commentsFile, kept);
+
+// a highlight is a comment with no words: same file, same numbers, a kind and no body
+const highlight = async (quote) => (await comment({ op: 'add', comment: { kind: 'highlight', ...quoted(quote) } })).json();
+const h5 = await highlight('Edited');
+const hTwins = await Promise.all([highlight('Edited'), highlight('Edited')]);
+const h5At = h5.comments.find((c) => c.n === 5).at;
+const withHighlight = JSON.stringify({ version: 1, next: 6, comments: [...JSON.parse(kept).comments,
+  { n: 5, kind: 'highlight', file: '10. TENTH.md', where: '1. A heading', quote: 'Edited', prefix: 'A heading ', suffix: '', at: h5At },
+] }, null, 2) + '\n';
+ok(h5.n === 5 && fs.readFileSync(commentsFile, 'utf8') === withHighlight && ISO.test(h5At),
+  'a highlight takes the next number, beside comment 4 on the same words, and is saved with its kind and no text');
+ok(hTwins.every((r) => r.n === 5 && r.comments.length === 3), 'the same highlight sent twice is kept once');
+const refusedHighlight = [
+  await comment({ op: 'edit', n: 5, body: 'x' }),
+  await comment({ op: 'add', comment: { ...quoted('Edited', 'x'), kind: 'sticker' } }),
+];
+ok(refusedHighlight.every((r) => r.status === 400) && fs.readFileSync(commentsFile, 'utf8') === withHighlight,
+  'a highlight cannot be edited, and a record of an unknown kind is refused');
 events.close();
 await live.close();
 
@@ -334,6 +352,12 @@ fs.writeFileSync(commentsFile, JSON.stringify(merged, null, 2));
 const read = readComments(cfg);
 ok(read.comments.map((c) => c.n + ' ' + c.body).join() === '2 Two, edited.,4 Four.,5 Four, from the other branch.' && read.next === 6,
   'a number found twice is kept by the first comment, and the later one gets the next free number');
+const h = { n: 5, kind: 'highlight', file: '10. TENTH.md', where: '1. A heading', quote: 'Edited', prefix: 'A heading ', suffix: '', at: '' };
+fs.writeFileSync(commentsFile, JSON.stringify({ version: 1, next: 7, comments: [
+  { ...h, body: 'left over' }, { ...h, n: 6, kind: 'sticker' },
+] }));
+ok(JSON.stringify(readComments(cfg).comments) === JSON.stringify([h]),
+  'a highlight is read without any text it was given, and a record of an unknown kind is dropped');
 fs.writeFileSync(commentsFile, '{ "comments": [');
 const unread = await build(cfg, { open: false, quiet: true });
 ok(/could not be read/.test(unread.comments) && fs.readFileSync(unread.outFile, 'utf8').includes('"comments":[]'),

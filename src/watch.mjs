@@ -335,7 +335,9 @@ export async function watch(configArgs, { port = DEFAULT_PORT, open = true, refr
           return json(500, { error: 'Could not write ' + path.basename(cfg.commentsFile) + ': ' + err.message });
         }
         notes = { next: done.next, comments: done.comments, raw, error: null };
-        log('comments ' + (done.n || op.n) + ' ' + { add: 'added', edit: 'edited', remove: 'removed' }[op.op]);
+        const n = done.n || op.n, it = now.comments.concat(done.comments).find((c) => c.n === n);
+        log('comments ' + (it && it.kind === 'highlight' ? 'highlight ' : '') + n + ' ' +
+          { add: 'added', edit: 'edited', remove: 'removed' }[op.op]);
         publish();
       }
       json(200, { comments: done.comments, n: done.n });
