@@ -1,6 +1,6 @@
 ---
 name: write-doc
-description: Write a new high-level product document for this project's documentation folder, change an existing one, or act on a comment a reader left on the dashboard. Use when asked to document a feature, flow, or area for a non-technical reader — "write a doc about X", "document the checkout flow", "add a docs page for onboarding", "update the onboarding doc" — or pointed at a comment — "comment 3", "do what comment 3 asks", "the comment on 2.3", "the comment that says…", "resolve comment 4".
+description: Write a new high-level product document for this project's documentation folder, change an existing one, or act on a comment or highlight a reader left on the dashboard. Use when asked to document a feature, flow, or area for a non-technical reader — "write a doc about X", "document the checkout flow", "add a docs page for onboarding", "update the onboarding doc" — or pointed at a comment — "comment 3", "do what comment 3 asks", "the comment on 2.3", "the comment that says…", "resolve comment 4" — or at what a reader highlighted — "what I highlighted", "the highlighted parts", "highlight 4".
 ---
 
 # Writing a document
@@ -111,10 +111,10 @@ not outlive them. Before editing a document, look for its file name in `docs.rev
 The dashboard would show a changed section as open anyway, since each mark carries a fingerprint
 of its words; deleting the line keeps the file honest in git as well.
 
-## Acting on a comment
+## Acting on a comment or a highlight
 
-Readers leave comments on the dashboard, and the comments are kept in `docs.comments.json` beside
-`docs.config.json`. Each one is a record in its `"comments"` list:
+Readers leave comments and highlights on the dashboard, and both are kept in `docs.comments.json`
+beside `docs.config.json`. Each one is a record in its `"comments"` list. A comment:
 
 ```json
 {
@@ -129,18 +129,43 @@ Readers leave comments on the dashboard, and the comments are kept in `docs.comm
 }
 ```
 
+A highlight is a comment with no words. Its record has `"kind": "highlight"` and no `body`:
+
+```json
+{
+  "n": 4,
+  "kind": "highlight",
+  "file": "4. READING.md",
+  "where": "5. Comments > 5.1 Storage",
+  "quote": "Only lowkey-doc --watch writes it",
+  "prefix": "words just before the quote",
+  "suffix": "words just after it",
+  "at": "2026-12-04T09:12:00.000Z"
+}
+```
+
+The reader marked those words and said nothing about them. The person's own message says what to
+do with them: expand them, fix them, explain them, or cut them. A record with no `"kind"` is a
+comment.
+
 - **Find the comment the person means.** Match what they said against `n` (*comment 3*), `where`
   (*the comment on 5.1*, *the one in Comments*), `file` (*the comment in the reading doc*), and the
   words of `body` and `quote` (*the comment that says it is not true*). If more than one matches,
   ask which.
+- **Find what they highlighted.** For *what I highlighted*, *the highlighted parts* or *my
+  highlights*, take every record with `"kind": "highlight"`. Keep only those in one `file` when
+  the person names a document, and those whose `where` names a section when they name one
+  (*the highlights in 5.1*). *Highlight 4* is the record whose `n` is 4. Comments and highlights
+  share one count, so no number belongs to both.
 - **Find the passage.** `file` is relative to the documents folder that `docs.config.json` names
   in `"docs"` (`docs/` if it names none). Search that file for `quote`. It is the text as the page
   shows it, without Markdown marks, link targets or the source's line breaks, so search for a few
   of its words rather than all of it. `prefix` and `suffix` tell two copies of the same words apart.
 - **Leave the record in place** when you have done what it asks. Remove it only when the person
-  asks to resolve or delete the comment: delete that one record from `"comments"` and change
-  nothing else, `"next"` included, since it keeps a deleted comment's number from being handed out
-  again. With `lowkey-doc --watch` running, the open page drops the card.
+  asks to resolve or delete the comment, or to remove the highlight: delete that one record from
+  `"comments"` and change nothing else, `"next"` included, since it keeps a deleted comment's
+  number from being handed out again. With `lowkey-doc --watch` running, the open page drops the
+  card or the highlight.
 - The rules above about reviewed sections still apply to the words you change.
 
 ## Filing
