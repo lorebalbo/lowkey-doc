@@ -596,11 +596,15 @@ export const APP_JS = String.raw`
   // (app.saveComments). Each carries the number the watcher gave it, for good,
   // and the headings it sits under, so a person can point anyone - an agent
   // included - at "comment 3" or "the comment on 2.3".
+  //
+  // A highlight is a comment with no words, kept in the same list with
+  // kind "highlight": the same wash in its own colour, no card, and a popover
+  // that holds only its number, its time and Remove.
 
   var CMT_ON = CFG.comments !== false;
   var CARD_MAX = 264, CARD_MIN = 176, CARD_GAP = 10, EDGE = 12;
   var QUOTE_MAX = 600;
-  var READ_ONLY = 'Comments are saved to the project by lowkey-doc --watch. This page was opened from its file, so it can only show them.';
+  var READ_ONLY = 'Comments and highlights are saved to the project by lowkey-doc --watch. This page was opened from its file, so it can only show them.';
   var comments = DATA.comments || [];
   var cmtSaving = 0;
   var cmtOn = CMT_ON && recall('cmt-off') !== '1';
@@ -610,9 +614,14 @@ export const APP_JS = String.raw`
   var pop = document.getElementById('cmt-pop');
   var toastEl = document.getElementById('cmt-toast'), toastT = 0;
 
+  function isHighlight(c){ return c.kind === 'highlight'; }
+  function plural(n, what){ return n + ' ' + what + (n === 1 ? '' : 's'); }
+
   function paintCount(){
     var n = document.getElementById('cmt-n');
-    if (n) n.textContent = comments.length ? comments.length + ' written' : 'none yet';
+    if (!n) return;
+    var marked = comments.filter(isHighlight).length, said = comments.length - marked;
+    n.textContent = [said && said + ' written', marked && plural(marked, 'highlight')].filter(Boolean).join(', ') || 'none yet';
   }
 
   function toast(msg){
@@ -753,7 +762,7 @@ export const APP_JS = String.raw`
     return at >= 0 ? [at, at + c.quote.length] : null;
   }
 
-  function paintRange(flat, from, to, id){
+  function paintRange(flat, from, to, c){
     var made = [];
     for (var i = flat.nodes.length - 1; i >= 0; i--){
       var node = flat.nodes[i], s = flat.starts[i], e = s + node.nodeValue.length;
@@ -762,8 +771,8 @@ export const APP_JS = String.raw`
       if (b < node.nodeValue.length) node.splitText(b);
       if (a > 0) node = node.splitText(a);
       var m = document.createElement('mark');
-      m.className = 'cmt-hl';
-      m.dataset.cmt = id;
+      m.className = isHighlight(c) ? 'cmt-hl bare' : 'cmt-hl';
+      m.dataset.cmt = c.n;
       node.parentNode.insertBefore(m, node);
       m.appendChild(node);
       made.unshift(m);
@@ -798,42 +807,59 @@ export const APP_JS = String.raw`
       var at = locate(flat, c);
       if (at) found.push({ c: c, at: at }); else lost.push(c);
     });
-    found.sort(function(x, y){ return y.at[0] - x.at[0]; });
-    found.forEach(function(f){ f.marks = paintRange(flat, f.at[0], f.at[1], f.c.n); });
+    // Painting splits text nodes, and a reading of the text taken before it
+    // misses the pieces, so a range over words already painted would be
+    // painted only in part: each range gets a fresh reading. The longest go
+    // first, so where two overlap the shorter sits inside, where the pointer
+    // finds it - a comment on one word of a highlighted sentence.
+    found.sort(function(x, y){ return (y.at[1] - y.at[0]) - (x.at[1] - x.at[0]); });
+    found.forEach(function(f){ f.marks = paintRange(flatten(body), f.at[0], f.at[1], f.c); });
     found.sort(function(x, y){ return x.at[0] - y.at[0]; });
 
     // Words gone from the document take their comment out of its sentence, not
     // out of the project: the file may be half saved, or on another branch.
     // Those comments lead the margin, in one box that folds.
     if (lost.length) layer.appendChild(goneBox(lost));
-    found.forEach(function(f){ layer.appendChild(cardFor(f.c, f.marks[0])); });
+    found.forEach(function(f){ if (!isHighlight(f.c)) layer.appendChild(cardFor(f.c, f.marks[0])); });
     place();
   }
 
   function numEl(c){
     var n = el('span', 'cmt-num', String(c.n));
-    n.title = 'Comment ' + c.n;
+    n.title = (isHighlight(c) ? 'Highlight ' : 'Comment ') + c.n;
     return n;
   }
 
-  // what a comment says, and its foot: number, time, Edit and Delete. Its card,
-  // its popover and its endnote all show these; rect() is where Edit opens the editor.
+  // what a comment says, and its foot. Its card, its popover and its endnote
+  // all show these; a highlight has only its quote and its foot.
   function cmtParts(box, c, rect){
     box.appendChild(el('div', 'cmt-quote', c.quote));
-    box.appendChild(el('div', 'cmt-text', c.body));
+    if (!isHighlight(c)) box.appendChild(el('div', 'cmt-text', c.body));
+    box.appendChild(cmtFoot(c, rect));
+  }
+
+  // number, time, then Edit and Delete for a comment, or Remove for a
+  // highlight; rect() is where Edit opens the editor
+  function cmtFoot(c, rect){
     var foot = el('div', 'cmt-foot');
     foot.appendChild(numEl(c));
     foot.appendChild(el('span', 'cmt-when', when(c.at)));
+    if (isHighlight(c)){
+      var rm = el('button', 'cmt-act', 'Remove');
+      foot.appendChild(rm);
+      rm.addEventListener('click', function(e){ e.stopPropagation(); unmark(c); });
+      return foot;
+    }
     var edit = el('button', 'cmt-act', 'Edit');
     var del = el('button', 'cmt-act', 'Delete');
     foot.appendChild(edit);
     foot.appendChild(del);
-    box.appendChild(foot);
     edit.addEventListener('click', function(e){
       e.stopPropagation();
       if (canSave()) openEdit(c, rect());
     });
     del.addEventListener('click', function(e){ e.stopPropagation(); armDelete(del, c); });
+    return foot;
   }
 
   function cardFor(c, mark){
@@ -866,8 +892,10 @@ export const APP_JS = String.raw`
   function goneBox(lost){
     var box = el('div', 'cmt-fold');
     var head = el('button', 'cmt-fold-head');
+    var marked = lost.filter(isHighlight).length, said = lost.length - marked;
     head.type = 'button';
-    head.title = lost.length + (lost.length === 1 ? ' comment' : ' comments') + ' on removed text';
+    head.title = [said && plural(said, 'comment'), marked && plural(marked, 'highlight')].filter(Boolean).join(' and ') +
+      ' on removed text';
     head.innerHTML = FOLD;
     head.appendChild(el('span', 'cmt-fold-txt', head.title));
     head.setAttribute('aria-expanded', goneOpen);
@@ -977,7 +1005,9 @@ export const APP_JS = String.raw`
   }
   function hideAdd(){ if (addBtn) addBtn.hidden = true; }
 
-  function placePop(rect){
+  // bare: the compact popover a highlight opens, as wide as its one line
+  function placePop(rect, bare){
+    pop.classList.toggle('bare', !!bare);
     pop.hidden = false;
     var w = pop.offsetWidth, h = pop.offsetHeight;
     var left = rect.left, top = rect.bottom + 8;
@@ -1037,6 +1067,33 @@ export const APP_JS = String.raw`
     placePop(rect);
   }
 
+  // a highlight's popover is its foot alone: the passage is already lit beside it
+  function openMark(c, rect){
+    pop.textContent = '';
+    pop.appendChild(cmtFoot(c));
+    placePop(rect, true);
+  }
+
+  // nothing written to keep, so it is saved at once, with no popover
+  function saveMark(cap){
+    send({ op: 'add', comment: {
+      kind: 'highlight', file: cap.file, where: cap.where, quote: cap.quote, prefix: cap.prefix, suffix: cap.suffix
+    } }).then(function(){
+      var s = window.getSelection();
+      if (s) s.removeAllRanges();
+    }, function(err){
+      toast('Highlight not saved: ' + (err && err.message || err));
+    });
+  }
+
+  // one tap, unlike Delete: a highlight is quicker to make again than to confirm
+  function unmark(c){
+    if (!canSave()) return;
+    send({ op: 'remove', n: c.n }).then(closePop, function(err){
+      toast('Highlight not removed: ' + (err && err.message || err));
+    });
+  }
+
   // two taps rather than a blocking confirm dialog
   function armDelete(btn, c){
     if (!canSave()) return;
@@ -1077,10 +1134,13 @@ export const APP_JS = String.raw`
       closePop();
     });
 
-    addBtn.addEventListener('click', function(){
-      if (!pending) return;
+    addBtn.addEventListener('click', function(e){
+      var b = near(e, 'button');
+      if (!b || !pending) return;
       hideAdd();
-      if (canSave()) editor(null, pending, pending.rect);
+      if (!canSave()) return;
+      if (b.dataset.kind === 'highlight') saveMark(pending);
+      else editor(null, pending, pending.rect);
     });
 
     document.addEventListener('mouseover', function(e){
@@ -1091,10 +1151,19 @@ export const APP_JS = String.raw`
     document.addEventListener('click', function(e){
       var m = near(e, 'mark.cmt-hl');
       if (!m) return;
+      // the end of a drag that selected text is the selection's, not the mark's
+      var s = window.getSelection();
+      if (s && !s.isCollapsed) return;
       var c = comments.filter(function(x){ return String(x.n) === m.dataset.cmt; })[0];
       if (!c) return;
       focusCmt(m.dataset.cmt, false);
-      if (layerEl().classList.contains('dots')) openRead(c, m.getBoundingClientRect());
+      if (isHighlight(c)){
+        // under the line clicked, not the whole passage, which may run for lines
+        var line = [].filter.call(m.getClientRects(), function(r){
+          return e.clientY >= r.top && e.clientY <= r.bottom;
+        })[0];
+        openMark(c, line || m.getBoundingClientRect());
+      } else if (layerEl().classList.contains('dots')) openRead(c, m.getBoundingClientRect());
     });
 
     document.addEventListener('keydown', function(e){

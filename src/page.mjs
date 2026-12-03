@@ -63,7 +63,7 @@ export function renderPage({ cfg, docs, reviews = {}, comments = [], fontCss, me
         </button>`;
 
   const commentBits = cfg.comments === false ? '' : `
-<button class="cmt-add" id="cmt-add" type="button" hidden>Comment</button>
+<div class="cmt-add" id="cmt-add" hidden><button type="button" data-kind="highlight">Highlight</button><button type="button">Comment</button></div>
 <div class="cmt-pop" id="cmt-pop" hidden></div>`;
 
   const settingsPage = `

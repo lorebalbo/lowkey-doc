@@ -9,8 +9,9 @@ const DARK = `
   --wash:236 232 224; --line:rgb(var(--wash) / .085); --line-2:rgb(var(--wash) / .15);
   --shadow:0 0 0; --shadow-k:.85;
   /* the one accent, a dusk blue, for what is lit, current or alive; reviewed is
-     a sage as soft as it, so the two sit together */
-  --accent:#86a9d4; --ok:#86b99a; --bad:#d39090;
+     a sage as soft as it, so the two sit together. A reader's highlight takes
+     the palette's warm amber, so it never passes for a comment */
+  --accent:#86a9d4; --ok:#86b99a; --bad:#d39090; --mark:#d2b47c;
   /* a filled button is the ink with the page's colour on it */
   --on-ink:#1c1d20; --ink-hover:#c4c1ba;
   --code-bg:rgb(var(--wash) / .06); --code-bg-on-white:rgb(var(--wash) / .07); --code-bg-table:rgb(var(--wash) / .06);
@@ -44,7 +45,7 @@ const LIGHT = `
   --ink:#2f2d29; --muted:#625e56; --faint:#8c877d;
   --wash:70 55 30; --line:rgb(var(--wash) / .12); --line-2:rgb(var(--wash) / .2);
   --shadow:70 55 30; --shadow-k:.28;
-  --accent:#3a6797; --ok:#357353; --bad:#a34444;
+  --accent:#3a6797; --ok:#357353; --bad:#a34444; --mark:#bf8f1f;
   --on-ink:#f6f4ee; --ink-hover:#4a4741;
   --code-bg:rgb(var(--wash) / .06); --code-bg-on-white:rgb(var(--wash) / .06); --code-bg-table:rgb(var(--wash) / .055);
   --code-ring:rgb(var(--wash) / .11); --code-ink:#3b4d6e; --code-var:#87601c; --code-text:#36342f;
@@ -130,7 +131,7 @@ ${LIGHT}
    :root[data-theme] so it outranks either theme. */
 @media print{:root,:root[data-theme]{color-scheme:light;
   --bg:#fff; --ink:#141a26; --muted:#5f6674; --faint:#98a0ad; --line:#d7dbe2; --line-2:#c3c9d4;
-  --surface:#fff; --surface-2:#f2f3f6; --accent:#1d4ed8; --ok:#357353; --on-ink:#fff;
+  --surface:#fff; --surface-2:#f2f3f6; --accent:#1d4ed8; --ok:#357353; --mark:#bf8f1f; --on-ink:#fff;
   --wash:20 26 38; --tip-bg:#fff; --dg-hot-soft:#e8edf5; --dg-seq-num-ink:#fff;
   --v-get:#2f5f93; --v-post:#2f6f4c; --v-put:#8a5a16; --v-patch:#644aa0; --v-delete:#9c3a3a; --v-other:#5f6674;
   --hl-key:#2f5f93; --hl-str:#3a6e4c; --hl-num:#8a5a16; --hl-lit:#644aa0; --hl-kw:#2f5f93;
@@ -930,12 +931,14 @@ export const CSS_LIGHTBOX = `
 export const CSS_CMT = `
 /* ---- comments: highlight + margin cards ----
    A highlight and its card are two views of one comment, so hovering either
-   lights both (.hot); clicking either pins the pair (.on). */
+   lights both (.hot); clicking either pins the pair (.on). A highlight with
+   no comment (.bare) takes the same three steps in its own colour. */
 .body-wrap{position:relative;display:flex;flex-direction:column;min-height:100vh}
-.cmt-hl{background:color-mix(in srgb,var(--accent) 16%,transparent);padding:0;border-radius:0;
-  color:inherit;cursor:pointer;transition:background .12s}
-.cmt-hl.hot{background:color-mix(in srgb,var(--accent) 26%,transparent)}
-.cmt-hl.on{background:color-mix(in srgb,var(--accent) 34%,transparent)}
+.cmt-hl{--cmt-tint:var(--accent);background:color-mix(in srgb,var(--cmt-tint) 16%,transparent);
+  padding:0;border-radius:0;color:inherit;cursor:pointer;transition:background .12s}
+.cmt-hl.hot{background:color-mix(in srgb,var(--cmt-tint) 26%,transparent)}
+.cmt-hl.on{background:color-mix(in srgb,var(--cmt-tint) 34%,transparent)}
+.cmt-hl.bare{--cmt-tint:var(--mark)}
 .cmt-layer{position:absolute;inset:0;pointer-events:none;z-index:2}
 .cmt-card{position:absolute;left:0;top:0;width:var(--cmt-w,264px);pointer-events:auto;padding:10px 12px;
   background:var(--surface);border:1px solid var(--line);border-radius:14px;cursor:pointer;
@@ -993,13 +996,19 @@ export const CSS_CMT = `
 .cmt-layer.dots .cmt-fold-txt,.cmt-layer.dots .cmt-gone-list{display:none}
 
 /* ---- comments: floating bits ---- */
-.cmt-add{position:fixed;z-index:9;padding:5px 13px;background:var(--ink);color:var(--on-ink);border:0;
-  border-radius:999px;font:inherit;font-size:12px;font-weight:var(--semi);cursor:pointer;
+.cmt-add{position:fixed;z-index:9;display:flex;background:var(--ink);border-radius:999px;overflow:hidden;
   box-shadow:0 4px 16px rgb(var(--shadow) / calc(.5 * var(--shadow-k)))}
-.cmt-add:hover{background:var(--ink-hover)}
+.cmt-add[hidden]{display:none}
+.cmt-add button{padding:5px 13px;background:none;color:var(--on-ink);border:0;
+  font:inherit;font-size:12px;font-weight:var(--semi);cursor:pointer}
+.cmt-add button+button{border-left:1px solid color-mix(in srgb,var(--on-ink) 22%,transparent)}
+.cmt-add button:hover{background:var(--ink-hover)}
 .cmt-pop{position:fixed;z-index:9;width:290px;max-width:calc(100vw - 24px);padding:12px;
   background:var(--surface-2);border:1px solid var(--line-2);border-radius:16px;font-size:12.5px;
   line-height:1.55;box-shadow:0 14px 40px rgb(var(--shadow) / calc(.6 * var(--shadow-k)))}
+.cmt-pop.bare{width:auto;padding:8px 12px}
+.cmt-pop.bare .cmt-foot{margin-top:0}
+.cmt-pop.bare .cmt-when{flex:none}
 .cmt-pop textarea{display:block;width:100%;min-height:80px;margin:0 0 9px;padding:8px 10px;
   border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);
   font:inherit;font-size:12.5px;line-height:1.55;resize:vertical;outline:none}
