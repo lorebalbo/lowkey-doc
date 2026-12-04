@@ -11,7 +11,7 @@ const DARK = `
   /* the one accent, a dusk blue, for what is lit, current or alive; reviewed is
      a sage as soft as it, so the two sit together. A reader's highlight takes
      the palette's warm amber, so it never passes for a comment */
-  --accent:#86a9d4; --ok:#86b99a; --bad:#d39090; --mark:#d2b47c;
+  --accent:#86a9d4; --ok:#86b99a; --bad:#d39090; --mark:#e3b95a;
   /* a filled button is the ink with the page's colour on it */
   --on-ink:#1c1d20; --ink-hover:#c4c1ba;
   --code-bg:rgb(var(--wash) / .06); --code-bg-on-white:rgb(var(--wash) / .07); --code-bg-table:rgb(var(--wash) / .06);

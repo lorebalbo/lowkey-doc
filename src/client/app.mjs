@@ -621,7 +621,9 @@ export const APP_JS = String.raw`
     var n = document.getElementById('cmt-n');
     if (!n) return;
     var marked = comments.filter(isHighlight).length, said = comments.length - marked;
-    n.textContent = [said && said + ' written', marked && plural(marked, 'highlight')].filter(Boolean).join(', ') || 'none yet';
+    // short enough to sit beside "Show comments" without wrapping it: "3 + 2 highlights"
+    n.textContent = !comments.length ? 'none yet' : !marked ? said + ' written' :
+      (said ? said + ' + ' : '') + plural(marked, 'highlight');
   }
 
   function toast(msg){
@@ -1016,7 +1018,13 @@ export const APP_JS = String.raw`
     pop.style.left = Math.round(Math.max(10, left)) + 'px';
     pop.style.top = Math.round(top) + 'px';
   }
-  function closePop(){ if (pop){ pop.hidden = true; pop.textContent = ''; } }
+  // a highlight has no card to stay pinned beside, so it is lit only while its popover is open
+  function closePop(){
+    if (!pop) return;
+    pop.hidden = true;
+    pop.textContent = '';
+    main.querySelectorAll('mark.cmt-hl.bare.on').forEach(function(m){ m.classList.remove('on'); });
+  }
 
   function editor(c, cap, rect){
     pop.textContent = '';
