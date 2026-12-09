@@ -421,6 +421,53 @@ ok(i2.done.some((d) => d.includes('(replaced)')), 'init --force replaces the Cla
 const i3 = init(fresh, {});
 ok(i3.kept && i3.skipped.some((s) => s.startsWith('docs.config.json')), 'a plain init again keeps everything');
 
+// symlinks: a link counts as what it points at, under its own name
+const lk = path.join(tmp, 'links');
+const lkDocs = path.join(lk, 'docs');
+fs.mkdirSync(lkDocs, { recursive: true });
+fs.mkdirSync(path.join(lk, 'shared'));
+fs.mkdirSync(path.join(lk, 'elsewhere'));
+fs.writeFileSync(path.join(lkDocs, 'A.md'), '# A\n\nPlain.\n');
+fs.writeFileSync(path.join(lk, 'AGENTS.md'), '# Agents\n\nRules for agents, kept above docs.\n');
+fs.writeFileSync(path.join(lk, 'elsewhere', 'zz-last.md'), '# Start\n\nNamed by its link.\n');
+fs.writeFileSync(path.join(lk, 'shared', 'NOTE.md'), '# Note\n\nIn a linked folder.\n');
+fs.symlinkSync('../AGENTS.md', path.join(lkDocs, 'AGENTS.md'));
+fs.symlinkSync('../elsewhere/zz-last.md', path.join(lkDocs, '0. START.md'));
+fs.symlinkSync('./nowhere.md', path.join(lkDocs, 'BROKEN.md'));
+fs.symlinkSync('../shared', path.join(lkDocs, 'shared'));
+fs.symlinkSync('..', path.join(lkDocs, 'up'));
+fs.symlinkSync('.', path.join(lkDocs, 'self'));
+const lkBuild = spawnSync(process.execPath, [fileURLToPath(new URL('../bin/lowkey-doc.mjs', import.meta.url)), '--no-open'],
+  { cwd: lk, encoding: 'utf8', env: { ...process.env, npm_command: '' } });
+ok(lkBuild.status === 0, 'a folder with broken and looping links still builds — ' + lkBuild.stderr.trim());
+const lkData = (() => {
+  const page = fs.readFileSync(path.join(lk, '.lowkey-doc', 'index.html'), 'utf8');
+  return { page, files: collectDocs(loadConfig({ root: lk, docs: 'docs' })).docs.map((d) => d.file + ' ' + d.id) };
+})();
+ok(lkData.page.includes('Rules for agents, kept above docs.') && lkData.files.includes('AGENTS.md agents'),
+  'a linked file is rendered and listed under its link name — got ' + lkData.files.join(', '));
+ok(lkData.files[0] === '0. START.md 0-start', 'the link name, not the target name, sets order and id');
+ok(lkData.files.includes('shared/NOTE.md shared-note') || lkData.files.includes('shared/NOTE.md note'),
+  'a linked folder is a group like any other');
+ok(!lkData.files.some((f) => /^(up|self)\//.test(f)), 'a link back to the documents folder or above it is skipped');
+ok(lkBuild.stderr.split('\n').filter((l) => l.includes('BROKEN.md')).length === 1,
+  'a broken link is named in one warning line');
+ok(/\bup\b/.test(lkBuild.stderr) && /\bself\b/.test(lkBuild.stderr), 'a looping link is named in a warning');
+
+const lkLive = await watch({ root: lk, docs: 'docs' }, { port: 0, open: false, quiet: true });
+const lkEvents = await eventStream(lkLive.url + '__lowkey-doc/events');
+await lkEvents.next();
+const lkDoc = async (id) => (await (await fetch(lkLive.url + '__lowkey-doc/data.json')).json()).docs.find((d) => d.id === id);
+fs.writeFileSync(path.join(lk, 'AGENTS.md'), '# Agents\n\nEdited outside docs.\n');
+const lkS1 = await lkEvents.next().catch((err) => ({ error: err.message }));
+ok(!lkS1.error && (await lkDoc('agents')).html.includes('Edited outside docs.'), '--watch sees an edit to a link target outside docs');
+fs.writeFileSync(path.join(lk, 'shared', 'NOTE.md'), '# Note\n\nEdited in the linked folder.\n');
+const lkS2 = await lkEvents.next().catch((err) => ({ error: err.message }));
+ok(!lkS2.error && JSON.stringify(await (await fetch(lkLive.url + '__lowkey-doc/data.json')).json()).includes('Edited in the linked folder.'),
+  '--watch sees an edit inside a linked folder outside docs');
+lkEvents.close();
+await lkLive.close();
+
 // the command line refuses what it does not know
 const cli = (...args) => spawnSync(process.execPath, [fileURLToPath(new URL('../bin/lowkey-doc.mjs', import.meta.url)), ...args],
   { cwd: tmp, encoding: 'utf8', env: { ...process.env, npm_command: '' } });
