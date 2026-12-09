@@ -41,6 +41,8 @@ lowkey-doc --help
 | `lowkey-doc init` | Set a project up once, then just run `lowkey-doc` |
 | `lowkey-doc --watch` | Serve the page and update it on every save |
 
+Symlinks in the folder are followed. A link counts as the file or folder it points to, under the link's own name, so `docs/AGENTS.md` linked to `../AGENTS.md` puts the project's AGENTS.md in the page. `--watch` updates when the target changes, even outside the folder. A broken link, or a folder link back to a folder that holds the docs, is skipped with a warning.
+
 The page is written to `.lowkey-doc/index.html`. `init` also adds a `/docs` command and skills for writing and auditing docs to the project's `.claude/` folder.
 
 See the [configuration docs](./docs/3.%20CONFIGURATION.md) for every setting and flag, and [docs/](./docs/0.%20ABOUT.md) for everything else.

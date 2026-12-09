@@ -11,7 +11,8 @@ import { readComments } from './comments.mjs';
 import { DEFAULTS, CLI, VERSION } from './config.mjs';
 
 export async function build(cfg, { open = true, refresh = false, quiet = false } = {}) {
-  const { docs } = collectDocs(cfg);
+  const { docs, skipped } = collectDocs(cfg);
+  if (!quiet) for (const s of skipped) console.warn('  skipped: ' + s);
 
   const assets = await vendorAssets(cfg, refresh);
   const marks = readReviews(cfg);
@@ -53,10 +54,11 @@ export function collectDocs(cfg, memo = null) {
         '\nOr render another folder: ' + CLI + ' <folder>');
   }
 
-  const entries = listDocs(cfg);
+  const { entries, links, skipped } = listDocs(cfg);
   if (!entries.length) {
     throw new Error('Nothing to render in ' + shown + ': add a .md file to it.' +
-      '\nIt reads files ending in ' + [...cfg.extensions, ...Object.keys(cfg.verbatim)].join(', '));
+      '\nIt reads files ending in ' + [...cfg.extensions, ...Object.keys(cfg.verbatim)].join(', ') +
+      skipped.map((s) => '\nSkipped: ' + s).join(''));
   }
 
   // ids first: cross-document links need to resolve to documents not yet built
@@ -81,7 +83,7 @@ export function collectDocs(cfg, memo = null) {
     return doc;
   });
 
-  return { docs, changed, memo: { layout, files } };
+  return { docs, changed, links, skipped, memo: { layout, files } };
 }
 
 // ELK travels even when the default engine is mermaid, so a config edit under

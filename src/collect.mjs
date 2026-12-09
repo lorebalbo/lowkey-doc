@@ -24,25 +24,45 @@ function orderKey(name) {
 
 const extOf = (f) => (f.match(/\.[^.]+$/) || [''])[0].toLowerCase();
 
-function readDir(dir) {
+// A symbolic link counts as whatever it points at, under its own name. A target
+// outside the documents folder lands in links, for the watcher to follow; a link
+// that cannot be followed - broken, or a folder holding the documents folder
+// itself - lands in skipped, with the reason.
+function readDir(dir, home, links, skipped) {
   if (!fs.existsSync(dir)) return { files: [], dirs: [] };
-  const entries = fs.readdirSync(dir, { withFileTypes: true }).filter((e) => !e.name.startsWith('.'));
-  return {
-    files: entries.filter((e) => e.isFile()).map((e) => e.name),
-    dirs: entries.filter((e) => e.isDirectory()).map((e) => e.name),
-  };
+  const files = [], dirs = [];
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (e.name.startsWith('.')) continue;
+    let kind = e;
+    if (e.isSymbolicLink()) {
+      const at = path.relative(process.cwd(), path.join(dir, e.name));
+      let real;
+      try { real = fs.realpathSync(path.join(dir, e.name)); kind = fs.statSync(real); }
+      catch { skipped.push(at + ' is a broken link'); continue; }
+      if (kind.isDirectory() && (home === real || home.startsWith(real + path.sep))) {
+        skipped.push(at + ' links back to a folder that holds it');
+        continue;
+      }
+      if (!real.startsWith(home + path.sep)) links.push({ real, dir: kind.isDirectory() });
+    }
+    if (kind.isFile()) files.push(e.name);
+    else if (kind.isDirectory()) dirs.push(e.name);
+  }
+  return { files, dirs };
 }
 
 export function listDocs(cfg) {
+  const home = fs.existsSync(cfg.docsDir) ? fs.realpathSync(cfg.docsDir) : cfg.docsDir;
+  const links = [], skipped = [];
   const known = new Set([...cfg.extensions, ...Object.keys(cfg.verbatim)].map((e) => e.toLowerCase()));
   const isDoc = (f) => cfg.extensions.includes(extOf(f));
-  const pick = (dir, rel) => readDir(dir).files
+  const pick = (dir, rel, files = readDir(dir, home, links, skipped).files) => files
     .filter((f) => known.has(extOf(f)))
     .map((f) => ({ file: f, abs: path.join(dir, f), rel: rel ? rel + '/' + f : f }))
     .sort((a, b) => orderKey(a.file).localeCompare(orderKey(b.file)));
 
-  const { dirs } = readDir(cfg.docsDir);
-  const root = pick(cfg.docsDir, '');
+  const top = readDir(cfg.docsDir, home, links, skipped);
+  const root = pick(cfg.docsDir, '', top.files);
 
   const out = [];
   // 1. the documents themselves
@@ -53,7 +73,7 @@ export function listDocs(cfg) {
     const i = cfg.groupOrder.findIndex((g) => g.toLowerCase() === name.toLowerCase());
     return i < 0 ? cfg.groupOrder.length : i;
   };
-  const subs = dirs.slice().sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  const subs = top.dirs.slice().sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
   for (const sub of subs) {
     const label = titleCase(sub);
     for (const d of pick(path.join(cfg.docsDir, sub), sub)) out.push({ ...d, group: label });
@@ -63,7 +83,7 @@ export function listDocs(cfg) {
   for (const d of root.filter((d) => !isDoc(d.file))) {
     out.push({ ...d, group: cfg.verbatim[extOf(d.file)] || 'Files' });
   }
-  return out;
+  return { entries: out, links, skipped };
 }
 
 // Documents are addressed two ways: by the path a link actually writes

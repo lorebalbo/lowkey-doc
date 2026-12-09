@@ -56,6 +56,8 @@ export async function watch(configArgs, { port = DEFAULT_PORT, open = true, refr
   const boot = crypto.randomBytes(3).toString('hex');
   let memo = null, docs = [], html = '', seq = 0, error = null;
   let watchers = [], settle = null, retry = null;
+  const targets = new Map();   // folder holding a link target outside docs -> its watcher
+  let skipped = '';
   const clients = new Set();
   const log = quiet ? () => {} : (msg) => console.log(clock() + msg);
 
@@ -78,6 +80,9 @@ export async function watch(configArgs, { port = DEFAULT_PORT, open = true, refr
       if (!fs.existsSync(cfg.docsDir)) waitForFolder();
       return;
     }
+    followLinks(r.links);
+    if (r.skipped.join('\n') !== skipped) for (const s of r.skipped) log('skipped  ' + s);
+    skipped = r.skipped.join('\n');
     const ids = (list) => list.map((d) => d.id).join('\n');
     const reordered = ids(docs) !== ids(r.docs);
     memo = r.memo;
@@ -188,6 +193,29 @@ export async function watch(configArgs, { port = DEFAULT_PORT, open = true, refr
         w.on('error', () => {});
         watchers.push(w);
       } catch { /* the documents still update; only a rename or a config edit needs a restart */ }
+    }
+  }
+
+  // A link can point outside the documents folder, where its watcher never
+  // looks: watch the folder each such target sits in (or the target folder
+  // itself), and let only the target's own name through.
+  function followLinks(links) {
+    const want = new Map();
+    for (const { real, dir } of links) {
+      const at = dir ? real : path.dirname(real);
+      if (dir) want.set(at, null);
+      else if (want.get(at) !== null) want.set(at, (want.get(at) || new Set()).add(path.basename(real)));
+    }
+    for (const [at, t] of targets) if (!want.has(at)) { t.w.close(); targets.delete(at); }
+    for (const [at, names] of want) {
+      const t = targets.get(at);
+      if (t) { t.names = names; continue; }
+      try {
+        const n = { names };
+        n.w = fs.watch(at, (_, name) => { if (!n.names || n.names.has(name && String(name))) soon(); });
+        n.w.on('error', () => {});
+        targets.set(at, n);
+      } catch { /* gone already; the next build reports it */ }
     }
   }
 
@@ -400,6 +428,7 @@ export async function watch(configArgs, { port = DEFAULT_PORT, open = true, refr
     clearTimeout(settle);
     clearInterval(retry);
     disarm();
+    followLinks([]);
     for (const res of clients) res.end();
     clients.clear();
     server.close(() => resolve());
@@ -424,7 +453,8 @@ function watchTree(dir, onEvent, onError) {
   const subs = new Map();
   const follow = () => {
     const now = new Set(fs.readdirSync(dir, { withFileTypes: true })
-      .filter((e) => e.isDirectory() && !e.name.startsWith('.')).map((e) => e.name));
+      .filter((e) => !e.name.startsWith('.') && (e.isDirectory() || e.isSymbolicLink() && isDir(path.join(dir, e.name))))
+      .map((e) => e.name));
     for (const [name, w] of subs) if (!now.has(name)) { w.close(); subs.delete(name); }
     for (const name of now) {
       if (subs.has(name)) continue;
@@ -442,6 +472,10 @@ function watchTree(dir, onEvent, onError) {
   top.on('error', onError);
   follow();
   return [top, { close: () => { for (const w of subs.values()) w.close(); subs.clear(); } }];
+}
+
+function isDir(p) {
+  try { return fs.statSync(p).isDirectory(); } catch { return false; }
 }
 
 // The page's shell is everything but the documents. When it changes - the

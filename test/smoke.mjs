@@ -439,7 +439,7 @@ fs.symlinkSync('..', path.join(lkDocs, 'up'));
 fs.symlinkSync('.', path.join(lkDocs, 'self'));
 const lkBuild = spawnSync(process.execPath, [fileURLToPath(new URL('../bin/lowkey-doc.mjs', import.meta.url)), '--no-open'],
   { cwd: lk, encoding: 'utf8', env: { ...process.env, npm_command: '' } });
-ok(lkBuild.status === 0, 'a folder with broken and looping links still builds — ' + lkBuild.stderr.trim());
+ok(lkBuild.status === 0, 'a folder with broken and looping links still builds');
 const lkData = (() => {
   const page = fs.readFileSync(path.join(lk, '.lowkey-doc', 'index.html'), 'utf8');
   return { page, files: collectDocs(loadConfig({ root: lk, docs: 'docs' })).docs.map((d) => d.file + ' ' + d.id) };
@@ -457,6 +457,9 @@ ok(/\bup\b/.test(lkBuild.stderr) && /\bself\b/.test(lkBuild.stderr), 'a looping 
 const lkLive = await watch({ root: lk, docs: 'docs' }, { port: 0, open: false, quiet: true });
 const lkEvents = await eventStream(lkLive.url + '__lowkey-doc/events');
 await lkEvents.next();
+// macOS starts a new watcher's event stream a moment late: an edit made within
+// milliseconds of it, under load, can go unreported
+await new Promise((done) => setTimeout(done, 300));
 const lkDoc = async (id) => (await (await fetch(lkLive.url + '__lowkey-doc/data.json')).json()).docs.find((d) => d.id === id);
 fs.writeFileSync(path.join(lk, 'AGENTS.md'), '# Agents\n\nEdited outside docs.\n');
 const lkS1 = await lkEvents.next().catch((err) => ({ error: err.message }));
