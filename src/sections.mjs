@@ -43,10 +43,14 @@ export function nestSections(blocks, ctx) {
   // The shape of the sections, for reviews, with a fingerprint of the words
   // each one holds directly under its heading. A chapter with nothing of its
   // own before its first section has nothing of its own to review (sig null).
+  // ctx.own lists the same parts in reading order, with the words themselves.
   const own = (node) => words(node.kids.filter((k) => typeof k === 'string').join('\n'));
   const outline = (node) => node.kids.filter((k) => typeof k !== 'string').map((k) => {
-    const kids = outline(k), text = own(k);
-    return { id: k.id, sig: text || !kids.length ? fingerprint(text) : null, kids };
+    const part = { id: k.id, sig: null, text: own(k) };
+    ctx.own.push(part);
+    const kids = outline(k);
+    if (part.text || !kids.length) part.sig = fingerprint(part.text);
+    return { id: k.id, sig: part.sig, kids };
   });
   ctx.outline = outline(root);
   ctx.intro = own(root);

@@ -10,7 +10,7 @@ import { CHECK_SVG } from './sections.mjs';
 const escAttr = (s) => String(s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-export function renderPage({ cfg, docs, reviews = {}, comments = [], fontCss, mermaidTag, elkTag }) {
+export function renderPage({ cfg, docs, reviews = {}, comments = [], was = {}, fontCss, mermaidTag, elkTag }) {
   const runtime = {
     title: cfg.title,
     ns: cfg.ns,
@@ -37,6 +37,7 @@ export function renderPage({ cfg, docs, reviews = {}, comments = [], fontCss, me
     docs,
     reviews: cfg.reviews === false ? {} : reviews,
     comments: cfg.comments === false ? [] : comments,
+    was: cfg.reviews === false ? {} : was,
   }).replace(/</g, '\\u003c');
 
   // a script from the CDN carries its pinned hash: the browser refuses any other bytes

@@ -14,7 +14,8 @@
 // Editing docs.config.json reloads the configuration and the page with it.
 // The page's Reviewed marks and comments are saved here, to docs.reviews.json
 // and docs.comments.json, and reach every open page; an edit to either file
-// from outside (a git pull, an agent resolving a comment) does too.
+// from outside (a git pull, an agent resolving a comment) does too. The words
+// each review was given for go to docs.baselines.json as they are reviewed.
 // ------------------------------------------------------------------
 
 import fs from 'node:fs';
@@ -23,7 +24,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { loadConfig, jsonLike, CONFIG_NAMES, MARGIN_MIN, MARGIN_MAX, VERSION } from './config.mjs';
 import { collectDocs, vendorAssets, pageFor, openInBrowser } from './build.mjs';
-import { readReviews, saveReviews } from './reviews.mjs';
+import { readReviews, saveReviews, keepBaselines, changedSince } from './reviews.mjs';
 import { readComments, formatComments, applyComment } from './comments.mjs';
 import { LIVE_CSS, LIVE_JS } from './client/live.mjs';
 
@@ -52,6 +53,7 @@ export async function watch(configArgs, { port = DEFAULT_PORT, open = true, refr
   let shell = shellOf(cfg, assets);
   let marks = readReviews(cfg);
   let notes = readComments(cfg);
+  let was = {}, wasError = null;   // the words last reviewed, of what has changed since
 
   const boot = crypto.randomBytes(3).toString('hex');
   let memo = null, docs = [], html = '', seq = 0, error = null;
@@ -100,9 +102,15 @@ export async function watch(configArgs, { port = DEFAULT_PORT, open = true, refr
     log('updated  ' + what + '  (' + (Date.now() - t0) + ' ms)');
   }
 
-  // a new version of the page: on disk, and to every open copy
-  function publish() {
-    html = pageFor(cfg, docs, assets, marks.reviews, notes.comments);
+  // A new version of the page: on disk, and to every open copy. Everything that
+  // can move a mark or the words under it ends here, so the baselines are kept
+  // here and nowhere else. `reviewed`: the document whose review was just saved.
+  function publish(reviewed) {
+    const kept = keepBaselines(cfg, docs, marks.reviews, reviewed);
+    if (kept.error && kept.error !== wasError) log('reviews  ' + kept.error);
+    wasError = kept.error;
+    was = changedSince(docs, kept.baselines);
+    html = pageFor(cfg, docs, assets, marks.reviews, notes.comments, was);
     seq++;
     try {
       fs.writeFileSync(path.join(cfg.outDir, 'index.html'), html);
@@ -301,7 +309,7 @@ export async function watch(configArgs, { port = DEFAULT_PORT, open = true, refr
       }
 
       shell = shellOf(cfg, assets);
-      html = pageFor(cfg, docs, assets, marks.reviews, notes.comments);
+      html = pageFor(cfg, docs, assets, marks.reviews, notes.comments, was);
       try { fs.writeFileSync(path.join(cfg.outDir, 'index.html'), html); }
       catch (err) { log('could not write index.html: ' + err.message); }
       log('settings saved to ' + path.basename(file) + '  (margin ' + (margin === null ? 'automatic' : Math.round(margin) + ' px') + ')');
@@ -334,7 +342,7 @@ export async function watch(configArgs, { port = DEFAULT_PORT, open = true, refr
       }
       const n = Object.keys(marks.reviews[doc.file] || {}).length;
       log('reviews  ' + doc.file + '  (' + n + (n === 1 ? ' mark' : ' marks') + ')');
-      publish();
+      publish(doc);
       json(200, { version: state().version });
     });
   }
@@ -388,7 +396,7 @@ export async function watch(configArgs, { port = DEFAULT_PORT, open = true, refr
     }
     if (p === '/__lowkey-doc/data.json') {
       return reply(res, 200, TYPES['.json'],
-        JSON.stringify({ version: state().version, docs, reviews: marks.reviews, comments: notes.comments }));
+        JSON.stringify({ version: state().version, docs, reviews: marks.reviews, comments: notes.comments, was }));
     }
     if (p === '/__lowkey-doc/settings') return saveSettings(req, res);
     if (p === '/__lowkey-doc/reviews') return saveReview(req, res);

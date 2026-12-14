@@ -6,7 +6,7 @@ import { execFile } from 'node:child_process';
 import { listDocs, assignIds, buildDoc } from './collect.mjs';
 import { vendorMermaid, vendorElk, vendorFont, writeNotices } from './vendor.mjs';
 import { renderPage } from './page.mjs';
-import { readReviews } from './reviews.mjs';
+import { readReviews, readBaselines, changedSince } from './reviews.mjs';
 import { readComments } from './comments.mjs';
 import { DEFAULTS, CLI, VERSION } from './config.mjs';
 
@@ -16,8 +16,9 @@ export async function build(cfg, { open = true, refresh = false, quiet = false }
 
   const assets = await vendorAssets(cfg, refresh);
   const marks = readReviews(cfg);
+  const kept = readBaselines(cfg);
   const notes = readComments(cfg);
-  const html = pageFor(cfg, docs, assets, marks.reviews, notes.comments);
+  const html = pageFor(cfg, docs, assets, marks.reviews, notes.comments, changedSince(docs, kept.baselines));
 
   const outFile = path.join(cfg.outDir, 'index.html');
   fs.writeFileSync(outFile, html);
@@ -28,6 +29,7 @@ export async function build(cfg, { open = true, refresh = false, quiet = false }
     bytes: fs.statSync(outFile).size,
     notes: { mermaid: assets.mermaid.note, elk: assets.elk.note, font: assets.font.note },
     reviews: marks.error,
+    baselines: kept.error,
     comments: notes.error,
   };
 
@@ -106,11 +108,12 @@ export async function vendorAssets(cfg, refresh = false) {
 }
 
 // reviews and comments: what docs.reviews.json and docs.comments.json hold.
+// was: the words last reviewed, of the parts that have changed since.
 // The watcher leaves them out of the page it fingerprints as its shell, so
 // saving one never reloads a page.
-export function pageFor(cfg, docs, assets, reviews = {}, comments = []) {
+export function pageFor(cfg, docs, assets, reviews = {}, comments = [], was = {}) {
   return renderPage({
-    cfg, docs, reviews, comments,
+    cfg, docs, reviews, comments, was,
     fontCss: assets.font.css,
     mermaidTag: assets.mermaid.tag,
     elkTag: assets.elk.tag,
@@ -129,6 +132,7 @@ function print(cfg, r) {
   console.log('  elk:     ' + r.notes.elk);
   console.log('  font:    ' + r.notes.font);
   if (r.reviews) console.log('  reviews: not shown - ' + r.reviews);
+  if (r.baselines) console.log('  changes: not shown - ' + r.baselines);
   if (r.comments) console.log('  comments: not shown - ' + r.comments);
   console.log('  -> ' + r.outFile + '  (' + (r.bytes / 1024).toFixed(0) + ' KB)');
 }

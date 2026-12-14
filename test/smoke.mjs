@@ -373,6 +373,142 @@ const offReply = await fetch(off.url + '__lowkey-doc/comments', { method: 'POST'
 await off.close();
 ok(offReply.status === 404 && !fs.existsSync(commentsFile), '"comments": false refuses a comment and writes no file');
 
+// baselines: the words of each part as they were last reviewed, in docs.baselines.json
+const bl = path.join(tmp, 'baselines');
+const blDocs = path.join(bl, 'docs');
+fs.mkdirSync(blDocs, { recursive: true });
+const PLAN = `# Plan
+
+> The plan & its parts.
+
+Before "the" parts.
+
+## First
+
+One **bold** word.
+
+## Second
+
+### Inner
+
+Two.
+
+## Empty
+`;
+fs.writeFileSync(path.join(blDocs, 'PLAN.md'), PLAN);
+fs.writeFileSync(path.join(blDocs, 'data.csv'), 'a,b\n"1",2\n');
+const blCfg = loadConfig({ root: bl, docs: 'docs' });
+const blFile = path.join(bl, 'docs.baselines.json');
+const blMarks = path.join(bl, 'docs.reviews.json');
+const blText = () => fs.readFileSync(blFile, 'utf8');
+
+const sigsOf = (d) => {
+  const out = { '': d.sig };
+  (function walk(list) { for (const s of list) { out[s.id] = s.sig; walk(s.kids); } })(d.outline);
+  return out;
+};
+const built = collectDocs(blCfg).docs;
+ok(JSON.stringify(built.map(sigsOf)) === JSON.stringify([
+  { '': 'e87474fb3aa2', first: 'a3d3cecd0eff', second: null, inner: '55691f90515f', empty: 'da39a3ee5e6b' },
+  { '': 'aad13f0fc7eb' },
+]), 'the fingerprints are the ones 1.3.8 gave, so no review already in a project reopens');
+
+let blLive, blEvents;
+const blOpen = async () => {
+  blLive = await watch({ root: bl, docs: 'docs' }, { port: 0, open: false, quiet: true });
+  blEvents = await eventStream(blLive.url + '__lowkey-doc/events');
+  await blEvents.next();
+  await new Promise((done) => setTimeout(done, 300));   // macOS: see the linked folders below
+};
+const blClose = () => { blEvents.close(); return blLive.close(); };
+const blData = async () => (await fetch(blLive.url + '__lowkey-doc/data.json')).json();
+// review these parts of a document as the page does, with the fingerprints it was sent
+const blReview = async (file, ids) => {
+  const sigs = sigsOf((await blData()).docs.find((d) => d.file === file));
+  const res = await fetch(blLive.url + '__lowkey-doc/reviews', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ file, marks: Object.fromEntries(ids.map((id) => [id, { sig: sigs[id], at: '2026-12-14' }])) }) });
+  await blEvents.next();
+  return res.status;
+};
+const blEdit = async (file, text) => { fs.writeFileSync(file, text); await blEvents.next(); return blData(); };
+
+await blOpen();
+ok(!fs.existsSync(blFile), 'a project with no reviews gets no baselines file');
+await blReview('PLAN.md', ['', 'first', 'empty']);
+await blReview('data.csv', ['']);
+const reviewedText = `{
+  "version": 1,
+  "docs": {
+    "data.csv": {
+      "": "Kept verbatim as csv . csv a,b &quot;1&quot;,2"
+    },
+    "PLAN.md": {
+      "": "The plan &amp; its parts. Before &quot;the&quot; parts.",
+      "first": "One bold word.",
+      "empty": ""
+    }
+  }
+}
+`;
+ok(blText() === reviewedText, 'a review writes down the words it was given for, a line to a section');
+ok(JSON.stringify((await blData()).was) === '{}', 'words nobody has changed since are not sent to the page');
+
+const PLAN_2 = PLAN.replace('word.', 'claim.');
+const changed = await blEdit(path.join(blDocs, 'PLAN.md'), PLAN_2);
+const wasFirst = JSON.stringify({ 'PLAN.md': { first: 'One bold word.' } });
+ok(JSON.stringify(changed.was) === wasFirst && blText() === reviewedText,
+  'a section edited after its review reaches the page with the words reviewed, and the file stays as it was');
+ok(!JSON.stringify(changed).includes('One bold claim.') && !fs.readFileSync(path.join(bl, '.lowkey-doc', 'index.html'), 'utf8').includes('One bold claim.'),
+  'the words of every part, which the html already has, are not sent a second time');
+
+await fetch(blLive.url + '__lowkey-doc/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ margin: 120 }) });
+await blEvents.next();
+const reset = fs.readFileSync(path.join(bl, '.lowkey-doc', 'index.html'), 'utf8');
+ok(reset.includes('"margin":120') && reset.includes('"was":' + wasFirst), 'the page rendered when the settings are saved has the reviewed words too');
+
+// what an agent following the write-doc skill does: the edited section's line goes
+const unmarkedData = await blEdit(blMarks, fs.readFileSync(blMarks, 'utf8').replace(/ +"first": .*\n/, ''));
+ok(!unmarkedData.reviews['PLAN.md'].first && JSON.stringify(unmarkedData.was) === wasFirst && blText() === reviewedText,
+  'deleting a mark from the file leaves its baseline alone');
+
+await blReview('PLAN.md', ['', 'first', 'empty']);
+const againText = reviewedText.replace('One bold word.', 'One bold claim.');
+ok(JSON.stringify((await blData()).was) === '{}' && blText() === againText, 'reviewing the section again moves its baseline to the new words');
+
+const moving = await blEdit(path.join(blDocs, 'PLAN.md'), PLAN_2.replace(/## First[\s\S]*?(?=## Second)/, ''));
+await blReview('data.csv', ['']);
+ok(!('first' in sigsOf(moving.docs[0])) && blText() === againText,
+  'a section gone from its document keeps its baseline through a rebuild, and through a review of another document');
+await blReview('PLAN.md', ['', 'empty']);
+ok(blText() === againText.replace(/ +"first": .*\n/, ''), 'it goes with the next review saved on its own document');
+await blClose();
+
+const marksOnly = blText();
+fs.rmSync(blFile);
+await blOpen();
+ok(blText() === marksOnly, 'a watch that starts on marks with no baselines file writes one');
+fs.writeFileSync(blFile, '<<<<<<< HEAD\n');
+const status = await blReview('PLAN.md', ['', 'inner']);
+ok(status === 200 && JSON.parse(fs.readFileSync(blMarks, 'utf8')).docs['PLAN.md'].inner && blText() === '<<<<<<< HEAD\n',
+  'a baselines file that cannot be read is never written over, and the review is still saved');
+await blClose();
+
+const blUnread = await build(blCfg, { open: false, quiet: true });
+ok(/could not be read/.test(blUnread.baselines) && fs.readFileSync(blUnread.outFile, 'utf8').includes('"was":{}'),
+  'a build says why it shows no changes when their file cannot be read');
+fs.writeFileSync(blFile, marksOnly);
+fs.writeFileSync(path.join(blDocs, 'PLAN.md'), PLAN.replace('parts.\n\nBefore', 'pieces.\n\nBefore'));
+const blMarksText = fs.readFileSync(blMarks, 'utf8');
+const oneOff = fs.readFileSync((await build(blCfg, { open: false, quiet: true })).outFile, 'utf8');
+ok(oneOff.includes('"was":{"PLAN.md":{"":"The plan &amp; its parts. Before &quot;the&quot; parts."}}') &&
+  blText() === marksOnly && fs.readFileSync(blMarks, 'utf8') === blMarksText,
+  'a build reads docs.baselines.json into the page, and writes neither file');
+const blOffConfig = path.join(bl, 'off.config.json');
+fs.writeFileSync(blOffConfig, '{ "reviews": false }\n');
+const blOff = await build(loadConfig({ root: bl, docs: 'docs', configPath: blOffConfig }), { open: false, quiet: true });
+ok(fs.readFileSync(blOff.outFile, 'utf8').includes('"was":{}'), '"reviews": false leaves the words reviewed out of the page');
+
 // the default output folder keeps itself out of git
 ok(fs.readFileSync(path.join(tmp, '.lowkey-doc', '.gitignore'), 'utf8').includes('\n*\n'),
   'the output folder ignores itself');

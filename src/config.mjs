@@ -17,8 +17,10 @@ export const MARGIN_MIN = 20, MARGIN_MAX = 480;
 export const THEMES = ['system', 'dark', 'light'];
 
 export const CONFIG_NAMES = ['docs.config.json', '.lowkey-doc.json'];
-// where the Reviewed marks and the comments are kept, at the project root beside the config
+// where the Reviewed marks, the words they were given for and the comments are
+// kept, at the project root beside the config
 export const REVIEWS_FILE = 'docs.reviews.json';
+export const BASELINES_FILE = 'docs.baselines.json';
 export const COMMENTS_FILE = 'docs.comments.json';
 
 export const VERSION = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
@@ -150,6 +152,7 @@ export function loadConfig({ root, docs, folder, out, title, configPath, engine 
   cfg.outDir = path.resolve(projectRoot, cfg.out);
   cfg.configFile = file;
   cfg.reviewsFile = cfg.reviews === false ? null : path.join(projectRoot, REVIEWS_FILE);
+  cfg.baselinesFile = cfg.reviews === false ? null : path.join(projectRoot, BASELINES_FILE);
   cfg.commentsFile = cfg.comments === false ? null : path.join(projectRoot, COMMENTS_FILE);
   if (!cfg.title) cfg.title = titleCase(path.basename(projectRoot)) + ' Docs';
 

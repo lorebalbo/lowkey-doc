@@ -114,7 +114,7 @@ export function buildDoc(entry, byFile, cfg, raw = fs.readFileSync(entry.abs, 'u
   const id = byFile.get(entry.file);
   const seen = new Map();
   const ctx = {
-    blocks: [], headings: [], byFile, numbers: new Map(), outline: [], intro: '', reviews: cfg.reviews !== false,
+    blocks: [], headings: [], byFile, numbers: new Map(), outline: [], own: [], intro: '', reviews: cfg.reviews !== false,
     uniqueSlug(base) {
       const key = base || 'section';
       const n = seen.get(key) || 0;
@@ -124,8 +124,11 @@ export function buildDoc(entry, byFile, cfg, raw = fs.readFileSync(entry.abs, 'u
   };
 
   // own: the document's own words, for reviews - its standfirst and whatever
-  // comes before its first section; a verbatim file is all its own words
-  let title = name, subtitle = '', html, own;
+  // comes before its first section; a verbatim file is all its own words.
+  // text: the same words as the page shows them. They differ for a verbatim
+  // file, whose fingerprint is of the file as written: taking it from the page
+  // instead would reopen every review of one
+  let title = name, subtitle = '', html, own, text;
 
   if (cfg.extensions.includes(extOf(entry.file))) {
     const lines = parkFences(raw, ctx);
@@ -147,18 +150,19 @@ export function buildDoc(entry, byFile, cfg, raw = fs.readFileSync(entry.abs, 'u
     }
 
     html = nestSections(renderBlocks(lines, ctx, true), ctx);
-    own = (words(subtitle) + ' ' + ctx.intro).trim();
+    own = text = (words(subtitle) + ' ' + ctx.intro).trim();
   } else {
     const kind = extOf(entry.file).slice(1);
     subtitle = '<p>Kept verbatim as <code>' + esc(kind) + '</code>.</p>';
     html = '<div class="code-wrap"><span class="code-lang">' + esc(kind) +
       '</span><pre class="code"><code>' + esc(raw) + '</code></pre></div>';
     own = raw.replace(/\s+/g, ' ').trim();
+    text = words(subtitle) + ' ' + words(html);
   }
 
   const badge = (name.match(/^(\d+)/) || [])[1] || (name.trim()[0] || '?').toUpperCase();
 
-  return {
+  const doc = {
     id, title, subtitle, html, badge,
     outline: ctx.outline,
     sig: own || !ctx.outline.length ? fingerprint(own) : null,
@@ -174,4 +178,10 @@ export function buildDoc(entry, byFile, cfg, raw = fs.readFileSync(entry.abs, 'u
       return { id: h.id, num, text: own && own[1] === num ? h.text.slice(own[0].length) : h.text };
     }),
   };
+  // Every part with words of its own to review, and those words: { id, sig, text },
+  // the document itself under "". A document is sent to the page whole, and the
+  // page has these words already in its html, so JSON must not see this list.
+  return Object.defineProperty(doc, 'own', {
+    value: [{ id: '', sig: doc.sig, text }, ...ctx.own].filter((part) => part.sig !== null),
+  });
 }
