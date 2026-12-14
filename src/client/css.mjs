@@ -468,6 +468,8 @@ h4.sec-head,h5.sec-head,h6.sec-head{margin:0 0 8px;font-size:14px;font-weight:va
 .rv-doc{margin:0;border-color:var(--line-2);color:var(--muted)}
 .rv-doc::before{opacity:1}
 .rv-doc.is-on{border-color:var(--ok-ring)}
+/* the words changed since a section was reviewed (paintChanges); plain on paper */
+@media screen{::highlight(rv-new){color:var(--accent)}}
 
 /* ---- prose ---- */
 .doc p{margin:0 0 18px}
@@ -1086,6 +1088,7 @@ export const CSS_SETTINGS = `
 .set-check[aria-checked=true] svg{color:var(--accent)}
 .set-check[aria-checked=true] svg path{opacity:1}
 .set-own{margin-top:10px}
+.set-own+.set-own{margin-top:0}
 .set-own .set-aside{margin-left:auto}
 
 .set-px{margin-left:auto;font-size:12.5px;font-weight:400;color:var(--ink);font-variant-numeric:tabular-nums}

@@ -79,7 +79,7 @@ export const LIVE_JS = String.raw`
     }).then(function(data){
       if (!app) return location.reload();
       version = data.version;
-      tell(app.apply(data.docs, data.reviews, data.comments));
+      tell(app.apply(data.docs, data.reviews, data.comments, data.was));
     }).catch(function(err){
       say('Could not load the update: ' + (err && err.message || err), 'bad', null, 0);
     }).then(function(){

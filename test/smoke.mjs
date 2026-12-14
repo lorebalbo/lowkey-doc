@@ -13,6 +13,7 @@ import { buildDoc } from '../src/collect.mjs';
 import { saveReviews } from '../src/reviews.mjs';
 import { readComments } from '../src/comments.mjs';
 import { watch } from '../src/watch.mjs';
+import { newWords } from '../src/client/changes.mjs';
 import { init } from '../src/init.mjs';
 import { NOTICES_FILE } from '../src/vendor.mjs';
 import { newer, notice } from '../src/update.mjs';
@@ -507,7 +508,35 @@ ok(oneOff.includes('"was":{"PLAN.md":{"":"The plan &amp; its parts. Before &quot
 const blOffConfig = path.join(bl, 'off.config.json');
 fs.writeFileSync(blOffConfig, '{ "reviews": false }\n');
 const blOff = await build(loadConfig({ root: bl, docs: 'docs', configPath: blOffConfig }), { open: false, quiet: true });
-ok(fs.readFileSync(blOff.outFile, 'utf8').includes('"was":{}'), '"reviews": false leaves the words reviewed out of the page');
+const blOffPage = fs.readFileSync(blOff.outFile, 'utf8');
+ok(blOffPage.includes('"was":{}') && !blOffPage.includes('id="chg-tog"') && oneOff.includes('id="chg-tog"'),
+  '"reviews": false leaves the words reviewed, and the Show changes switch, out of the page');
+
+// the new words of an edited section, found by the function the page carries:
+// made from its source alone, as the page makes it
+ok(oneOff.includes(String(newWords)), 'the page carries newWords as it is written');
+const inPage = new Function('return (' + newWords + ')')();
+const newIn = (was, now) => inPage(was, now).map(([from, to]) => now.slice(from, to)).join(' | ');
+ok(newIn('Tap the red button twice.', 'Tap the green button twice.') === 'green', 'a changed word is new, and the words around it are not');
+ok(newIn('It is saved. Then it closes.', 'It is saved. You see a check. Then it closes.') === 'You see a check.', 'an added sentence is one piece');
+ok(newIn('Now, the cat sat. It slept.', 'So, the cat ran. the cat sat. It slept.') === 'So | the cat ran.' &&
+  newIn('Used for 30 days. Then not.', 'Used for 45 days. It warns you. Then not.') === '45 | It warns you.' &&
+  newIn('the link\n\nthe page', 'the link\n\nthe form\n\nthe page') === 'the form' && newIn('a = 1,\nb = 1,', 'a = 1,\nc = 1,\nb = 1,') === 'c = 1,',
+  'an added sentence, block or line is marked from its own first word, not from the end of the one before it');
+ok(newIn('One two three, four.', 'One four.') === '', 'words taken out leave nothing to show');
+ok(newIn('Say foo and go', 'Say "foo", and go') === '" | ",', 'punctuation put round a word is new, the word is not');
+ok(newIn('I do, at 1.4, in app.js', "I don't, at 1.5, in app.mjs") === "don't | 1.5 | app.mjs", "don't, 1.5 and app.mjs are one word each");
+ok(newIn('the cat and the dog', 'the cat and the the dog') === 'the', 'a word said once more is new once');
+ok(newIn('', 'All of it.') === 'All of it.' && newIn('All of it.', '') === '', 'next to nothing every word is new, and nothing has no new words');
+const long = Array.from({ length: 50_000 }, (_, n) => 'w' + n % 700);
+const longNow = long.slice();
+longNow[90] = 'HERE';
+longNow[49_800] = 'THERE';
+ok(newIn(long.join(' '), longNow.join(' ')) === 'HERE | THERE', 'two edits far apart in 50,000 words are two pieces');
+const rewrite = (word, n) => 'Start ' + Array.from({ length: n }, (_, i) => word + i).join(' ') + ' middle ' + word + ' end';
+ok(newIn(rewrite('old', 50), rewrite('new', 50)).split(' | ').length === 2 &&
+  newIn(rewrite('old', 2500), rewrite('new', 2500)) === rewrite('new', 2500).slice('Start '.length, -' end'.length),
+  'a text rewritten past the limit is new as a whole, from its first change to its last');
 
 // the default output folder keeps itself out of git
 ok(fs.readFileSync(path.join(tmp, '.lowkey-doc', '.gitignore'), 'utf8').includes('\n*\n'),

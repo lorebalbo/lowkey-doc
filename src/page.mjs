@@ -63,6 +63,11 @@ export function renderPage({ cfg, docs, reviews = {}, comments = [], was = {}, f
           ${CHECK_SVG}<span>Show comments</span> <span class="set-aside" id="cmt-n"></span>
         </button>`;
 
+  const changeRow = cfg.reviews === false ? '' : `
+        <button class="set-check set-own" id="chg-tog" type="button" role="switch" aria-checked="true">
+          ${CHECK_SVG}<span>Show changes</span> <span class="set-aside">since review</span>
+        </button>`;
+
   const commentBits = cfg.comments === false ? '' : `
 <div class="cmt-add" id="cmt-add" hidden><button type="button" data-kind="highlight">Highlight</button><button type="button">Comment</button></div>
 <div class="cmt-pop" id="cmt-pop" hidden></div>`;
@@ -80,7 +85,7 @@ export function renderPage({ cfg, docs, reviews = {}, comments = [], was = {}, f
           <button type="button" role="radio" data-pick="light" aria-checked="false"><i></i>Light</button>
           <button type="button" role="radio" data-pick="dark" aria-checked="false"><i></i>Dark</button>
           <button type="button" role="radio" data-pick="system" aria-checked="false"><i></i>System <span class="set-aside" id="set-theme-val"></span></button>
-        </div>${commentRow}
+        </div>${commentRow}${changeRow}
       </div>
       <div class="set-group" id="set-margins" role="group" aria-labelledby="set-g-project">
         <h2 class="set-head" id="set-g-project">Project<span class="set-where" id="settings-status"></span></h2>

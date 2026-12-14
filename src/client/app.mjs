@@ -2,6 +2,8 @@
 // Sidebar and routing, folding sections, search, the diagram lightbox, and
 // the margin comments. Diagram rendering itself lives in diagrams.mjs.
 
+import { newWords } from './changes.mjs';
+
 export const APP_JS = String.raw`
 (function(){
   var CFG = window.__LOWKEY_DOC__ || {};
@@ -341,6 +343,7 @@ export const APP_JS = String.raw`
 
   function paintReviews(){
     if (!RV_ON) return;
+    paintChanges();
     nav.querySelectorAll('.item').forEach(function(item){
       var d = byId[item.dataset.doc];
       if (!d) return;
@@ -390,6 +393,83 @@ export const APP_JS = String.raw`
       toast('Review not saved: ' + (err && err.message || err));
     });
   }
+
+  /* ---------------- changes since a review ----------------
+     In a section edited since someone reviewed it, the words that are not the
+     ones they reviewed are blue, until it is reviewed again. The page is sent
+     the reviewed words of those sections only (oldWords), and finds the new
+     ones by reading its own text the way words() in reviews.mjs reads the html.
+
+     The blue is a CSS custom highlight: it colours ranges of text and adds
+     nothing to the document. Comments are anchored to its text nodes, and a
+     live update compares its markup, so neither can tell. A browser that has
+     no custom highlights shows no changes, and no switch for them. */
+
+  ${newWords}
+
+  var CHG_ON = RV_ON && !!(window.CSS && CSS.highlights && window.Highlight);
+  var chgOn = CHG_ON && recall('changes-off') !== '1';
+  var chgTog = document.getElementById('chg-tog');
+  var oldWords = DATA.was || {};
+
+  // The text of these elements with a space at every tag, a blank line at those
+  // of a block, so newWords() can tell where one starts, and the text nodes it is
+  // made of. Buttons are left out, as words() leaves them out, and so are the
+  // sections inside and what diagrams.mjs draws. The mark around commented words
+  // is the page's too, and can cut a word in half, so it alone adds no space.
+  function readText(roots){
+    var r = { nodes: [], starts: [], text: '' };
+    roots.forEach(function read(n){
+      if (n.nodeType === 3){
+        r.nodes.push(n);
+        r.starts.push(r.text.length);
+        r.text += n.nodeValue;
+        return;
+      }
+      var gap = n.matches('mark.cmt-hl') ? '' : n.matches(BLOCKS + ',tr') ? '\n\n' : ' ';
+      r.text += gap;
+      if (!n.matches('button,.sec,.diagram-out,.diagram-note')) [].forEach.call(n.childNodes, read);
+      r.text += gap;
+    });
+    return r;
+  }
+
+  // the reviewed words are kept as html has them, &amp; and all
+  function decode(html){ return new DOMParser().parseFromString(html, 'text/html').body.textContent; }
+
+  function paintChanges(){
+    if (!CHG_ON) return;
+    CSS.highlights.delete('rv-new');
+    var d = byId[current], was = d && oldWords[d.file];
+    if (!chgOn || !was) return;
+    var marks = reviews[d.file] || {}, blue = new Highlight();
+    Object.keys(was).forEach(function(id){
+      var trail = rvTrail(d, id);
+      if (!trail || ownDone(marks, trail[trail.length - 1])) return;
+      var now = readText([].slice.call(main.querySelectorAll(
+        id ? '.sec[data-sec="' + CSS.escape(id) + '"] > .sec-body' : '.head .lede,.doc'))), i = 0;
+      newWords(decode(was[id]), now.text).forEach(function(at){
+        while (now.starts[i] + now.nodes[i].length <= at[0]) i++;
+        for (var j = i; j < now.nodes.length && now.starts[j] < at[1]; j++){
+          var range = document.createRange();
+          range.setStart(now.nodes[j], Math.max(0, at[0] - now.starts[j]));
+          range.setEnd(now.nodes[j], Math.min(now.nodes[j].length, at[1] - now.starts[j]));
+          blue.add(range);
+        }
+      });
+    });
+    CSS.highlights.set('rv-new', blue);
+  }
+
+  if (CHG_ON){
+    chgTog.setAttribute('aria-checked', chgOn);
+    chgTog.addEventListener('click', function(){
+      chgOn = !chgOn;
+      keep('changes-off', chgOn ? '' : '1');
+      chgTog.setAttribute('aria-checked', chgOn);
+      paintChanges();
+    });
+  } else if (chgTog) chgTog.remove();
 
   /* ---------------- lightbox ---------------- */
 
@@ -784,7 +864,14 @@ export const APP_JS = String.raw`
 
   /* --- rendering --- */
 
+  // Drawing the comments joins and splits the text nodes the changes are
+  // painted on, so wherever it stopped they are painted again.
   function renderComments(){
+    drawComments();
+    paintChanges();
+  }
+
+  function drawComments(){
     if (!CMT_ON) return;
     paintCount();
     var body = main.querySelector('.doc'), layer = layerEl();
@@ -1248,11 +1335,14 @@ export const APP_JS = String.raw`
   var TOP_EDGE = 78;         // below the sticky top bar
   var hold = null;
 
-  function applyUpdate(next, marks, notes){
+  function applyUpdate(next, marks, notes, was){
     var old = byId, before = docs;
     // while this page is saving a review, its own marks are the newest there
     // are; while it is saving a comment, the reply brings the newest comments
-    if (marks && !rvSaving) reviews = marks;
+    if (marks && !rvSaving){
+      reviews = marks;
+      oldWords = was || {};
+    }
     var notesMoved = !!notes && !cmtSaving && JSON.stringify(notes) !== JSON.stringify(comments);
     if (notesMoved) comments = notes;
     var navOf = function(list){
