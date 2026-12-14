@@ -105,6 +105,10 @@ not outlive them. Before editing a document, look for its file name in `docs.rev
 - **Renaming a heading or moving a section** changes its anchor: delete its old line as well.
 - Re-wrapping lines or changing only formatting leaves the words as they were: keep the mark.
 - **Never add or change a mark yourself.** Only a person reviews.
+- **Leave `docs.baselines.json` alone**, also when you delete a mark, rename a heading or move a
+  section. It holds the words of each section as a person last reviewed them, and the dashboard
+  compares your edit against them to show the reader in blue what changed. Only the dashboard
+  writes it.
 - **Say which reviewed sections you changed** at the end of your reply, so the reviewer knows what
   to read again.
 
