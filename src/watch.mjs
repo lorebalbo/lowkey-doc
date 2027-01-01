@@ -2,7 +2,7 @@
 // ------------------------------------------------------------------
 // The built page stays a file:// document that needs nothing; this is the
 // writing-time half. The same page is served from localhost with a small live
-// client added (client/live.mjs), the documents folder is watched, and a save
+// client added (client/live.js), the documents folder is watched, and a save
 // renders again only the files whose bytes changed. The open page is told,
 // pulls the new data and patches itself in place: the document being read
 // keeps its scroll position, its folds and its comments, and a diagram whose
@@ -26,7 +26,9 @@ import { loadConfig, jsonLike, CONFIG_NAMES, MARGIN_MIN, MARGIN_MAX, VERSION } f
 import { collectDocs, vendorAssets, pageFor, openInBrowser } from './build.mjs';
 import { readReviews, saveReviews, keepBaselines, changedSince } from './reviews.mjs';
 import { readComments, formatComments, applyComment } from './comments.mjs';
-import { LIVE_CSS, LIVE_JS } from './client/live.mjs';
+import { clientFile } from './page.mjs';
+
+const LIVE_CSS = clientFile('live.css'), LIVE_JS = clientFile('live.js');
 
 export const DEFAULT_PORT = 4747;
 // one save is often several writes (truncate, write, rename); act on the last

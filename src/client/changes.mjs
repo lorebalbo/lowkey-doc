@@ -1,7 +1,7 @@
 // changes.mjs - which words of a text are new, next to an older version of it.
 // ------------------------------------------------------------------
 // The page colours the words that changed since a section was reviewed, and
-// this is how it finds them. app.mjs puts newWords() into the page as it is
+// this is how it finds them. page.mjs puts newWords() into the page as it is
 // written here, so the code the tests run is the code that ships. For the same
 // reason it must not use anything from outside itself.
 // ------------------------------------------------------------------

@@ -84,7 +84,7 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
   --strong:600; --r:6px;
   /* Movement is set in three times and one curve: --quick for what answers the
      pointer, --fade for what appears and leaves, --move for what opens, closes or
-     goes somewhere. motion.mjs reads the last two and the curve from here. */
+     goes somewhere. motion.js reads the last two and the curve from here. */
   --quick:.12s; --fade:.18s; --move:.24s; --ease:cubic-bezier(.2,.7,.3,1);
   /* --side is the sidebar's own width, --rail the room the page gives it */
   --side:280px; --rail:var(--side);
@@ -103,7 +103,7 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 @property --margin{syntax:"<length>";inherits:true;initial-value:0px}
 @property --beside{syntax:"<length>";inherits:true;initial-value:0px}
 
-/* A box being opened or closed (from() in motion.mjs): on the page until it has
+/* A box being opened or closed (from() in motion.js): on the page until it has
    closed, and cut off at the height it has got to */
 .is-folding{display:block!important;overflow:hidden!important}
 
@@ -122,7 +122,7 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
    --wash and --shadow are bare rgb triplets, used as rgb(var(--wash) / a): the
    wash is what hover, rules and plates are made of - light on the dark page,
    dark on the light one - and --shadow-k scales every shadow at once.
-   Tokens mermaid is handed (diagrams.mjs, initMermaid) must stay plain hex. */
+   Tokens mermaid is handed (diagrams.js, initMermaid) must stay plain hex. */
 :root,:root[data-theme=dark],:root[data-theme=system]{
 ${DARK}
 }
@@ -133,7 +133,7 @@ ${LIGHT}
 @media (prefers-color-scheme:light){:root[data-theme=system]{
 ${LIGHT}
 }}
-/* one theme fades into the other (swap() in motion.mjs) */
+/* one theme fades into the other (swap() in motion.js) */
 ::view-transition-old(root),::view-transition-new(root){animation-duration:var(--fade)}
 /* Paper is white: printing goes back to ink on white rather than spend a
    cartridge on a dark page, or lose the text when backgrounds are dropped.
@@ -184,7 +184,7 @@ a{color:inherit;text-decoration:none}
    opens in. */
 .layout.anim{transition:--rail .28s ease}
 /* a switch in the settings that changes the margins moves the text, for as long as
-   this class is on the root; dragging one does not (settle() in app.mjs) */
+   this class is on the root; dragging one does not (settle() in app.js) */
 :root.settling{transition:--margin var(--move) var(--ease)}
 .settling .layout{transition:--beside var(--move) var(--ease),--rail .28s ease}
 
@@ -690,7 +690,7 @@ export const CSS_DIAGRAM = `
 
 /* A diagram is allowed past the text column - the point of the column is to
    keep prose readable, and a diagram is not prose. It runs over the margin the
-   comments are written in, and they keep clear of it (place() in app.mjs). */
+   comments are written in, and they keep clear of it (place() in app.js). */
 .diagram{width:calc(100% + var(--spill));max-width:none}
 
 /* ---- the clean renderer ----
@@ -705,7 +705,7 @@ svg.dg text{font-family:var(--font);dominant-baseline:middle}
 .dg-group-shape{fill:var(--dg-group);stroke:var(--dg-group-line);stroke-width:1}
 .dg-group-text{fill:var(--muted);font-size:12.5px;font-weight:560}
 /* the first line of a titled label, "<b>Title</b><br/>description": its size
-   and weight are TITLE_FS and TITLE_WEIGHT in diagrams.mjs, which measure it */
+   and weight are TITLE_FS and TITLE_WEIGHT in diagrams.js, which measure it */
 .dg-node-text .dg-title,.dg-group-text .dg-title{font-size:14px;font-weight:600}
 .dg-group-text .dg-title{fill:var(--ink)}
 .dg-edge-line{fill:none;stroke:var(--dg-edge);stroke-width:1.3;stroke-linejoin:round}
@@ -913,7 +913,7 @@ export const CSS_CMT = `
   padding:0;border-radius:0;color:inherit;cursor:pointer;transition:background .12s}
 .cmt-hl.hot,.cmt-hl.on{background:color-mix(in srgb,var(--cmt-tint) 42%,transparent)}
 .cmt-hl.bare{--cmt-tint:var(--mark)}
-/* words just marked, and a comment being removed with its words (fadeOut() in motion.mjs) */
+/* words just marked, and a comment being removed with its words (fadeOut() in motion.js) */
 .cmt-hl.fresh{animation:cmt-wash var(--fade) ease-out}
 @keyframes cmt-wash{from{background:transparent}}
 .going{opacity:0;pointer-events:none}

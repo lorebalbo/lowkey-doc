@@ -17,7 +17,7 @@ import { newWords } from '../src/client/changes.mjs';
 import { init } from '../src/init.mjs';
 import { NOTICES_FILE } from '../src/vendor.mjs';
 import { newer, notice } from '../src/update.mjs';
-import { LIVE_JS } from '../src/client/live.mjs';
+import { clientFile } from '../src/page.mjs';
 import http from 'node:http';
 import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
@@ -170,7 +170,7 @@ ok((() => { try { loadConfig({ configPath: sepia }); return false; }
 ok(!/<script>\s*<\/script>/.test(html), 'no empty inline script blocks were emitted');
 ok(html.split('<script').length - 1 >= 4, 'every script block is present');
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
-ok([...scripts, LIVE_JS].every((js) => { try { return new vm.Script(js); } catch (e) { console.log(e.message); } }),
+ok([...scripts, clientFile('live.js')].every((js) => { try { return new vm.Script(js); } catch (e) { console.log(e.message); } }),
   'every inline script parses');
 const gives = scripts.findIndex((js) => js.includes('window.__motion ='));
 ok(gives >= 0 && scripts.every((js, n) => n >= gives || !js.includes('__motion')), 'what moves the page is there before the scripts that use it');

@@ -1,10 +1,7 @@
-// app.mjs - the page's own behaviour, inlined into the built file.
+// app.js - the page's own behaviour, inlined into the built file.
 // Sidebar and routing, folding sections, search, the diagram lightbox, and
-// the margin comments. Diagram rendering itself lives in diagrams.mjs.
+// the margin comments. Diagram rendering itself lives in diagrams.js.
 
-import { newWords } from './changes.mjs';
-
-export const APP_JS = String.raw`
 (function(){
   var CFG = window.__LOWKEY_DOC__ || {};
   var NS = CFG.ns || 'lowkey-doc';
@@ -446,7 +443,7 @@ export const APP_JS = String.raw`
      live update compares its markup, so neither can tell. A browser that has
      no custom highlights shows no changes, and no switch for them. */
 
-  ${newWords}
+  var newWords = window.__newWords;    // changes.mjs, where the tests can reach it
 
   var CHG_ON = RV_ON && !!(window.CSS && CSS.highlights && window.Highlight);
   var chgOn = CHG_ON && recall('changes-off') !== '1';
@@ -456,7 +453,7 @@ export const APP_JS = String.raw`
   // The text of these elements with a space at every tag, a blank line at those
   // of a block, so newWords() can tell where one starts, and the text nodes it is
   // made of. Buttons are left out, as words() leaves them out, and so are the
-  // sections inside and what diagrams.mjs draws. The mark around commented words
+  // sections inside and what diagrams.js draws. The mark around commented words
   // is the page's too, and can cut a word in half, so it alone adds no space.
   function readText(roots){
     var r = { nodes: [], starts: [], text: '' };
@@ -1545,7 +1542,7 @@ export const APP_JS = String.raw`
       });
     });
     document.getElementById('cmt-tog').setAttribute('aria-checked', cmtOn);
-    // once live.mjs, further down the page, has given it app.saveComments
+    // once live.js, further down the page, has given it app.saveComments
     addEventListener('DOMContentLoaded', moveOldComments);
   }
 
@@ -2172,4 +2169,3 @@ export const APP_JS = String.raw`
   buildNav();
   route();
 })();
-`;

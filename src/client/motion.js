@@ -1,4 +1,4 @@
-// motion.mjs - everything the page's scripts move, inlined before the rest of them.
+// motion.js - everything the page's scripts move, inlined before the rest of them.
 //
 // Most changes of state ease by stylesheet alone. What is here is the part CSS
 // cannot do: open a box to a height nobody knows in advance, carry a node
@@ -6,7 +6,6 @@
 // The times and the curve are the stylesheet's: --move, --fade and --ease.
 // A reader who asked their computer for less motion gets every change at once.
 
-export const MOTION_JS = String.raw`
 (function(){
   var root = document.documentElement, css = getComputedStyle(root);
   var less = window.matchMedia ? matchMedia('(prefers-reduced-motion:reduce)') : null;
@@ -120,4 +119,3 @@ export const MOTION_JS = String.raw`
 
   window.__motion = { calm: calm, from: from, fadeIn: fadeIn, fadeOut: fadeOut, glide: glide, swap: swap };
 })();
-`;

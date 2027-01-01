@@ -1,4 +1,4 @@
-// diagrams.mjs - the client-side diagram engine, inlined into the page.
+// diagrams.js - the client-side diagram engine, inlined into the page.
 //
 // Two renderers live here.
 //
@@ -44,7 +44,6 @@
 // through mermaid, and the reader can switch any single diagram back to
 // mermaid's layout from the diagram itself.
 
-export const DIAGRAMS_JS = String.raw`
 (function(){
   var CFG = window.__LOWKEY_DOC__ || {};
   var NS = 'http://www.w3.org/2000/svg';
@@ -3412,4 +3411,3 @@ export const DIAGRAMS_JS = String.raw`
 
   window.__diagrams = { drawAll: drawAll, draw: draw, retheme: retheme };
 })();
-`;

@@ -1,4 +1,4 @@
-// api.mjs - the API call blocks, inlined into the page.
+// api.js - the API call blocks, inlined into the page.
 //
 // A call is a box whose header - verb and url - is always shown. A click on
 // the header opens the body, which says what each part of the url is.
@@ -8,7 +8,6 @@
 // the url shows that part's description, without opening anything. Open, the
 // descriptions are already on screen, so the key does nothing.
 
-export const API_JS = String.raw`
 (function(){
   var IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
   var TIP_KEY = IS_MAC ? 'Alt' : 'Control';
@@ -101,4 +100,3 @@ export const API_JS = String.raw`
   document.addEventListener('wheel', hideTip, { passive: true });
   document.addEventListener('mousedown', hideTip, true);
 })();
-`;

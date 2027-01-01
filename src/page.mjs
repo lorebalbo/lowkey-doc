@@ -1,12 +1,16 @@
 // page.mjs - the HTML shell the built dashboard lives in.
 
+import fs from 'node:fs';
 import { allCss } from './client/css.mjs';
-import { MOTION_JS } from './client/motion.mjs';
-import { APP_JS } from './client/app.mjs';
-import { DIAGRAMS_JS } from './client/diagrams.mjs';
-import { API_JS } from './client/api.mjs';
+import { newWords } from './client/changes.mjs';
 import { MARGIN_MIN, MARGIN_MAX, MARGIN_AUTO } from './config.mjs';
 import { CHECK_SVG } from './sections.mjs';
+
+// The page's scripts are plain browser files in client/, put into the page as
+// they are written.
+export const clientFile = (name) => fs.readFileSync(new URL('./client/' + name, import.meta.url), 'utf8');
+const MOTION_JS = clientFile('motion.js'), DIAGRAMS_JS = clientFile('diagrams.js'), APP_JS = clientFile('app.js'),
+  API_JS = clientFile('api.js');
 
 const escAttr = (s) => String(s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -26,7 +30,7 @@ export function renderPage({ cfg, docs, reviews = {}, comments = [], was = {}, f
   };
   // The reader's own theme, if they picked one in the settings, replaces the
   // project's before anything is drawn, so the page never flashes the other.
-  // The key is the one app.mjs keeps it under (keep('theme')).
+  // The key is the one app.js keeps it under (keep('theme')).
   const themeKey = JSON.stringify(cfg.ns + ':theme').replace(/</g, '\\u003c');
   const themeBoot = '<script>try{var t=localStorage.getItem(' + themeKey + ');' +
     'if(t==="system"||t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}<\/script>';
@@ -165,6 +169,7 @@ ${commentBits}${cfg.comments === false && cfg.reviews === false ? '' : `
 <script>window.__LOWKEY_DOC__=${JSON.stringify(runtime).replace(/</g, '\\u003c')};<\/script>
 ${script(mermaidTag)}
 ${script(elkTag)}
+<script>window.__newWords=${newWords};<\/script>
 <script>${MOTION_JS}<\/script>
 <script>${DIAGRAMS_JS}<\/script>
 <script>${APP_JS}<\/script>
