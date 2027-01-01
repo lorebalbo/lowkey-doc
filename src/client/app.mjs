@@ -18,6 +18,7 @@ export const APP_JS = String.raw`
   var bar = document.getElementById('topbar');
   var barTitle = document.getElementById('topbar-title');
   var search = document.getElementById('search');
+  var motion = window.__motion;
   var cache = {};
   var current = null;
   var heads = [];
@@ -59,7 +60,7 @@ export const APP_JS = String.raw`
       item.addEventListener('click', function(e){
         // the open document's row folds its sections away, and brings them back; on a
         // phone the row goes to the document, and only its caret folds
-        if (current === d.id && (!phone() || e.target.closest('.caret'))) item.classList.toggle('open');
+        if (current === d.id && (!phone() || e.target.closest('.caret'))) openRows([item], function(){ item.classList.toggle('open'); });
         else go(d.id);
       });
       nav.appendChild(item);
@@ -78,6 +79,15 @@ export const APP_JS = String.raw`
       });
       nav.appendChild(subs);
     });
+  }
+
+  // The lists of these rows, opened or closed by change(). Those that open go
+  // first: how much of a list shows is measured with the ones above it closed.
+  function openRows(items, change){
+    var lists = items.map(function(item){ return { item: item, go: motion.from(item.nextSibling) }; });
+    change();
+    lists.sort(function(a, b){ return b.item.classList.contains('open') - a.item.classList.contains('open'); });
+    lists.forEach(function(l){ l.go(); });
   }
 
   /* ---------------- routing ---------------- */
@@ -111,7 +121,7 @@ export const APP_JS = String.raw`
   }
 
   function show(id, anchor){
-    var d = byId[id];
+    var d = byId[id], first = current === null;
     if (current !== id){
       current = id;
       onId = null;
@@ -121,11 +131,15 @@ export const APP_JS = String.raw`
       main.textContent = '';
       main.appendChild(bodyFor(d));
 
-      nav.querySelectorAll('.item').forEach(function(n){
-        var on = n.dataset.doc === id;
-        n.classList.toggle('active', on);
-        n.classList.toggle('open', on);
-      });
+      var rows = [].slice.call(nav.querySelectorAll('.item')), turn = function(){
+        rows.forEach(function(n){
+          var on = n.dataset.doc === id;
+          n.classList.toggle('active', on);
+          n.classList.toggle('open', on);
+        });
+      };
+      if (first) turn();
+      else openRows(rows.filter(function(n){ return n.classList.contains('open') !== (n.dataset.doc === id); }), turn);
       heads = [].slice.call(main.querySelectorAll('h1[id],h2[id]'));
       barTitle.textContent = d.title;
       document.title = d.title + ' — ' + CFG.title;
@@ -592,8 +606,9 @@ export const APP_JS = String.raw`
     if (!head || !head.parentNode.classList.contains('sec')) return;
     var s = window.getSelection();
     if (s && !s.isCollapsed && String(s).trim()) return;
-    var sec = head.parentNode;
+    var sec = head.parentNode, go = motion.from(sec.querySelector(':scope > .sec-body'));
     fold(sec, !sec.classList.contains('shut'), true);
+    go();
   });
 
   var sideBtn = document.getElementById('toggle');
@@ -1061,6 +1076,11 @@ export const APP_JS = String.raw`
     return box;
   }
 
+  // closed from the moment the reader closes it, though it is still folding
+  function inShut(n){ return !!n.closest('.sec.shut,.api:not(.is-open) .api-body'); }
+  // a comment shows only with its words
+  function away(mark){ return !!mark && (inShut(mark) || !mark.offsetParent); }
+
   // Every note goes level with the line it is about. One that would cover the
   // note above it moves down until it is clear, and one that would cover a
   // diagram or a table that runs into the margin goes over or under it, whichever
@@ -1082,7 +1102,7 @@ export const APP_JS = String.raw`
     var x = textR + gap, w = Math.min(NOTE_W, room - gap - EDGE);
     var set = function(n){ n.style.left = Math.round(x) + 'px'; n.style.width = Math.floor(w) + 'px'; };
 
-    notes.forEach(function(n){ n.hidden = !!n._mark && !n._mark.offsetParent; set(n); });   // in a folded section
+    notes.forEach(function(n){ n.hidden = away(n._mark); set(n); });
     growDraft();
     notes = notes.filter(function(n){ return n.offsetHeight; });
 
@@ -1094,7 +1114,8 @@ export const APP_JS = String.raw`
       fold.style.top = Math.round(top) + 'px';
       lowest = top + fold.offsetHeight + NOTE_SPACE;
     }
-    var boxes = [].map.call(body.querySelectorAll('.diagram,.table-wrap,.code-wrap,img'), function(b){ return b.getBoundingClientRect(); })
+    var boxes = [].filter.call(body.querySelectorAll('.diagram,.table-wrap,.code-wrap,img'), function(b){ return !inShut(b); })
+      .map(function(b){ return b.getBoundingClientRect(); })
       .filter(function(b){ return b.height && b.right - wr.left > x - 8; })
       .map(function(b){ return [b.top - wr.top - 12, b.bottom - wr.top + 12]; });
     var clear = function(y, h, up){
@@ -1151,8 +1172,8 @@ export const APP_JS = String.raw`
   function watch(){
     if (!ro) return;
     ro.disconnect();
-    var wrap = main.querySelector('.body-wrap');
-    if (wrap) ro.observe(wrap);
+    // the text as well: under a short document the page stays a screen tall
+    main.querySelectorAll('.body-wrap,.doc').forEach(function(n){ ro.observe(n); });
   }
 
   // the comment being read: its words stay lit, and its number, Edit and Delete show
@@ -1449,7 +1470,8 @@ export const APP_JS = String.raw`
   }
 
   addEventListener('resize', schedulePlace);
-  if (typeof ResizeObserver !== 'undefined') ro = new ResizeObserver(schedulePlace);
+  // placed before the frame is painted, so they do not trail text that is moving
+  if (typeof ResizeObserver !== 'undefined') ro = new ResizeObserver(place);
 
   /* Comments used to be kept in the reader's browser. The page served by
      lowkey-doc --watch moves any still there into the project, oldest first,

@@ -17,7 +17,9 @@ import { newWords } from '../src/client/changes.mjs';
 import { init } from '../src/init.mjs';
 import { NOTICES_FILE } from '../src/vendor.mjs';
 import { newer, notice } from '../src/update.mjs';
+import { LIVE_JS } from '../src/client/live.mjs';
 import http from 'node:http';
+import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -167,6 +169,11 @@ ok((() => { try { loadConfig({ configPath: sepia }); return false; }
   catch (e) { return /theme must be 'system', 'dark' or 'light'/.test(e.message); } })(), 'an unknown theme is refused');
 ok(!/<script>\s*<\/script>/.test(html), 'no empty inline script blocks were emitted');
 ok(html.split('<script').length - 1 >= 4, 'every script block is present');
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+ok([...scripts, LIVE_JS].every((js) => { try { return new vm.Script(js); } catch (e) { console.log(e.message); } }),
+  'every inline script parses');
+const gives = scripts.findIndex((js) => js.includes('window.__motion ='));
+ok(gives >= 0 && scripts.every((js, n) => n >= gives || !js.includes('__motion')), 'what moves the page is there before the scripts that use it');
 ok(r.bytes > 50_000, 'the page has real content in it (' + (r.bytes / 1024).toFixed(0) + ' KB)');
 
 // a second build must not need the network, and must be identical

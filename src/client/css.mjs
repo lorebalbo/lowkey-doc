@@ -82,6 +82,10 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
      and 28px - two weights, one corner, and space in steps of 4px. A new part
      takes one of these rather than a size of its own. */
   --strong:600; --r:6px;
+  /* Movement is set in three times and one curve: --quick for what answers the
+     pointer, --fade for what appears and leaves, --move for what opens, closes or
+     goes somewhere. motion.mjs reads the last two and the curve from here. */
+  --quick:.12s; --fade:.18s; --move:.24s; --ease:cubic-bezier(.2,.7,.3,1);
   /* --side is the sidebar's own width, --rail the room the page gives it */
   --side:280px; --rail:var(--side);
   /* the least room either side of the text: a section's number hangs in it */
@@ -92,6 +96,10 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
   --dg-er-hover:color-mix(in srgb,var(--accent) 10%,transparent);
   --dg-hot:var(--accent);
 }
+
+/* A box being opened or closed (from() in motion.mjs): on the page until it has
+   closed, and cut off at the height it has got to */
+.is-folding{display:block!important;overflow:hidden!important}
 
 /* ---- themes ----
    Two, both made to be read for hours. What tires the eye on a screen is not
@@ -251,7 +259,7 @@ a{color:inherit;text-decoration:none}
 .item.active .item-title{font-weight:var(--strong)}
 /* the caret takes the check's place while the pointer is on the row */
 .caret{position:absolute;right:8px;top:10px;width:12px;height:12px;color:var(--faint);opacity:0;
-  transition:transform .18s ease,opacity .15s}
+  transition:transform var(--move) var(--ease),opacity .15s}
 .item:hover .caret{opacity:1}
 .item:hover:has(.caret)>.rv-mark{opacity:0}
 .item.open .caret{transform:rotate(90deg)}
@@ -260,6 +268,7 @@ a{color:inherit;text-decoration:none}
 .subs{display:none;position:relative;margin:4px 0 12px}
 .subs::before{content:"";position:absolute;left:11.5px;top:14px;bottom:14px;width:1px;background:var(--line-2)}
 .item.open+.subs{display:block}
+.subs:empty{margin-top:0}
 .sub{position:relative;display:flex;align-items:flex-start;padding:4px 8px 4px 28px;border-radius:var(--r);
   color:var(--muted);cursor:pointer;transition:color .12s,background .12s}
 .sub::after{content:"";position:absolute;left:8px;top:10px;width:8px;height:8px;
@@ -322,6 +331,8 @@ export const CSS_MAIN = `
 .doc>.sec{margin-top:48px}
 .sec .sec .sec{margin-top:24px}
 .sec.shut>.sec-body{display:none}
+/* numbers hang out of the text on the left and diagrams run past it on the right */
+.sec-body.is-folding{overflow:visible clip!important}
 /* The gap under a heading is the body's, so that it folds away with the words. It
    is a margin on an empty table because that meets the margin of what comes first,
    a list or a section, as the heading's own would, and keeps both inside the body. */
@@ -348,7 +359,7 @@ h4.sec-head,h5.sec-head,h6.sec-head{margin:0;font-size:15px;font-weight:var(--st
 .sec-tog{flex:none;width:18px;height:18px;padding:0;display:grid;place-items:center;
   border:0;border-radius:4px;background:none;color:var(--faint);
   cursor:pointer;opacity:0;transition:opacity .15s,background .15s,color .15s}
-.sec-tog svg{width:12px;height:12px;transition:transform .18s ease}
+.sec-tog svg{width:12px;height:12px;transition:transform var(--move) var(--ease)}
 .sec-tog:hover{background:var(--hover);color:var(--ink)}
 .sec-head:hover .sec-tog,.sec.shut>.sec-head .sec-tog{opacity:1}
 .sec.shut>.sec-head{color:var(--muted)}
@@ -473,7 +484,7 @@ thead:not(:has(th:not(:empty))){display:none}
 .api-title{flex:none;max-width:34%;font-size:13px;color:var(--muted);white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis}
 .api-tog{flex:none;width:22px;height:22px;display:grid;place-items:center;border-radius:var(--r);
-  color:var(--faint);transition:transform .18s ease,color .15s,background .15s}
+  color:var(--faint);transition:transform var(--move) var(--ease),color .15s,background .15s}
 .api-tog svg{width:13px;height:13px}
 .api-head:hover .api-tog{color:var(--ink);background:var(--hover)}
 .api.is-open .api-tog{transform:rotate(90deg)}
@@ -626,14 +637,14 @@ export const CSS_DIAGRAM = `
 .diagram-name{flex:1;min-width:0;display:flex;align-items:baseline;gap:9px;overflow:hidden;white-space:nowrap}
 .diagram-kind{flex:none;font-size:12px;color:var(--faint)}
 .diagram-title{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:var(--strong);color:var(--ink)}
-.diagram-head{cursor:pointer;transition:background .12s}
+.diagram-head{cursor:pointer;transition:background .12s,border-color var(--quick)}
 .diagram-head:hover{background:var(--surface-2)}
 .diagram-bar{flex:none;display:flex;gap:2px}
 .diagram-btn{width:26px;height:26px;padding:0;display:grid;place-items:center;
   background:none;border:0;border-radius:var(--r);color:var(--faint);cursor:pointer;
-  transition:background .15s,color .15s}
+  transition:background .15s,color .15s,opacity var(--fade),visibility var(--fade)}
 .diagram-btn svg{width:14px;height:14px}
-.diagram-btn[data-act=fold] svg{transition:transform .18s ease}
+.diagram-btn[data-act=fold] svg{transition:transform var(--move) var(--ease)}
 .diagram-head:hover .diagram-btn[data-act=fold],.diagram-btn:hover{color:var(--ink)}
 .diagram-btn:hover{background:var(--hover)}
 .diagram:has(.diagram-out > svg):hover{border-color:var(--line-2)}
@@ -641,13 +652,14 @@ export const CSS_DIAGRAM = `
 .diagram-note{margin-top:12px;font-size:12px;color:var(--faint);text-align:center}
 /* A collapsed diagram is its header and nothing else: a plain white box the
    height of a line, which a click opens again. Its chevron turns to point at
-   the header, as a closed dropdown's does. */
+   the header, as a closed dropdown's does. What is under the header stays until
+   it has closed (.is-folding). */
 .diagram.is-folded{padding-bottom:0;overflow:hidden;cursor:pointer}
 .diagram.is-folded .diagram-btn[data-act=fold] svg{transform:rotate(-90deg)}
-.diagram.is-folded .diagram-head{margin-bottom:0;border-bottom-color:transparent}
+.diagram.is-folded:not(.is-folding) .diagram-head{margin-bottom:0;border-bottom-color:transparent}
 .diagram.is-folded:hover{border-color:var(--line-2)}
-.diagram.is-folded .diagram-out,.diagram.is-folded .diagram-note,
-.diagram.is-folded .diagram-btn:not([data-act=fold]){display:none}
+.diagram.is-folded:not(.is-folding) .diagram-out,.diagram.is-folded:not(.is-folding) .diagram-note{display:none}
+.diagram.is-folded .diagram-btn:not([data-act=fold]){opacity:0;visibility:hidden}
 @media print{.diagram.is-folded{display:none}.diagram-bar{display:none}}
 
 /* A diagram is allowed past the text column - the point of the column is to
@@ -894,11 +906,13 @@ export const CSS_CMT = `
 .cmt-act.go{color:var(--ink);font-weight:var(--strong)}
 
 /* comments on removed text wait under one line at the top of the margin. Open,
-   it lists them as endnotes, the quote struck through */
+   it lists them as endnotes, the quote struck through. The list holds the gap
+   above its first one (flow-root), so that it opens with it */
+.cmt-gone-list:not([hidden]){display:flow-root}
 .cmt-fold{position:absolute;z-index:2;font-size:13px;line-height:20px;color:var(--muted)}
 .cmt-fold-head{display:flex;align-items:flex-start;gap:6px;padding:0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .cmt-fold-head:hover{color:var(--ink)}
-.cmt-fold-head svg{flex:none;width:12px;height:12px;margin-top:4px;transition:transform .18s ease}
+.cmt-fold-head svg{flex:none;width:12px;height:12px;margin-top:4px;transition:transform var(--move) var(--ease)}
 .cmt-fold-head[aria-expanded="true"] svg{transform:rotate(180deg)}
 .cmt-gone-item{display:grid;grid-template-columns:minmax(12px,max-content) minmax(0,1fr);column-gap:8px;margin-top:12px}
 .cmt-gone-item>*{grid-column:2}
@@ -927,8 +941,8 @@ export const CSS_SETTINGS = `
 .side-page[hidden]{display:none}
 .side-set{--quiet:var(--faint);
   overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:none;padding:0 12px 24px}
-.side.paging .side-set{animation:page-next .22s cubic-bezier(.2,.7,.3,1)}
-.side.paging .side-docs{animation:page-back .22s cubic-bezier(.2,.7,.3,1)}
+.side.paging .side-set{animation:page-next .22s var(--ease)}
+.side.paging .side-docs{animation:page-back .22s var(--ease)}
 @keyframes page-next{from{opacity:0;transform:translateX(18px)}}
 @keyframes page-back{from{opacity:0;transform:translateX(-18px)}}
 @media (prefers-reduced-motion:reduce){.side.paging .side-page{animation:none}}

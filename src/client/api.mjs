@@ -15,7 +15,9 @@ export const API_JS = String.raw`
   function keyHeld(e){ return IS_MAC ? e.altKey : e.ctrlKey; }
 
   function setOpen(box, open){
+    var go = window.__motion.from(box.querySelector('.api-body'));
     box.classList.toggle('is-open', open);
+    go();
     var head = box.querySelector('.api-head');
     if (head && head.hasAttribute('aria-expanded')) head.setAttribute('aria-expanded', open ? 'true' : 'false');
     hideTip();

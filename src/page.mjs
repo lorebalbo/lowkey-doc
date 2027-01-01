@@ -1,6 +1,7 @@
 // page.mjs - the HTML shell the built dashboard lives in.
 
 import { allCss } from './client/css.mjs';
+import { MOTION_JS } from './client/motion.mjs';
 import { APP_JS } from './client/app.mjs';
 import { DIAGRAMS_JS } from './client/diagrams.mjs';
 import { API_JS } from './client/api.mjs';
@@ -164,6 +165,7 @@ ${commentBits}${cfg.comments === false && cfg.reviews === false ? '' : `
 <script>window.__LOWKEY_DOC__=${JSON.stringify(runtime).replace(/</g, '\\u003c')};<\/script>
 ${script(mermaidTag)}
 ${script(elkTag)}
+<script>${MOTION_JS}<\/script>
 <script>${DIAGRAMS_JS}<\/script>
 <script>${APP_JS}<\/script>
 <script>${API_JS}<\/script>

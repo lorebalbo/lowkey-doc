@@ -3024,8 +3024,10 @@ export const DIAGRAMS_JS = String.raw`
   function setFold(fig, on){
     var k = foldKey(fig);
     try { if (k){ if (on) localStorage.setItem(k, '1'); else localStorage.removeItem(k); } } catch (e) {}
+    // one not drawn yet stays as it is until it has something to open to
+    var go = window.__motion.from(fig, !on);
     paintFold(fig, on);
-    if (!on) draw(fig);
+    if (on) go(); else draw(fig).then(go, go);
   }
   function paintFold(fig, on){
     fig.classList.toggle('is-folded', on);
