@@ -994,7 +994,6 @@ export const CSS_SETTINGS = `
 .set-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 8px 4px;
   font:inherit;font-size:12px;color:var(--quiet)}
 .set-where{font-size:12px;white-space:nowrap;transition:color var(--fade)}
-.set-where.ok{color:var(--ok)}
 .set-where.bad{color:var(--bad)}
 .set-where code{font-family:var(--mono);font-size:12px}
 .set-retry{margin:-6px -8px -6px 2px;padding:6px 8px;border:0;border-radius:var(--r);background:none;
@@ -1061,7 +1060,7 @@ export const CSS_SETTINGS = `
 .set-narrow{display:none}
 #set-margin-ro{margin-left:auto;font-weight:400;font-variant-numeric:tabular-nums}
 @media (max-width:820px){
-  .set-px,.set-ruler,#set-margin-auto,.set-note,#settings-status:not(.ok):not(.bad){display:none}
+  .set-px,.set-ruler,#set-margin-auto,.set-note,#settings-status:not(.bad){display:none}
   .set-narrow{display:inline}
   .set-rail button,.set-check{padding-block:10px}
   .set-rail::before{top:20px;bottom:20px}

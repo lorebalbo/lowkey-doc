@@ -1336,7 +1336,10 @@ export const APP_JS = String.raw`
     });
     ta.addEventListener('input', place);
     ta.addEventListener('keydown', function(e){
-      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) save.click();
+      // Shift makes a new line; an Enter that picks a word in an input method is the method's
+      if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+      e.preventDefault();
+      save.click();
     });
 
     onId = null;
@@ -2071,9 +2074,9 @@ export const APP_JS = String.raw`
   function changed(){
     applyMargin(settings.margin);
     showSettings();
-    if (!app.save) return idleStatus();
+    idleStatus();
+    if (!app.save) return;
     clearTimeout(saveTimer);
-    status('Saving…');
     saveTimer = setTimeout(save, 450);
   }
   // closed or reloaded before that: what is waiting is sent on the way out
@@ -2082,12 +2085,9 @@ export const APP_JS = String.raw`
     clearTimeout(saveTimer);
     saveTimer = 0;
     var sent = JSON.stringify(settings);
-    if (sent === saved) return idleStatus();
-    status('Saving…');
-    app.save(JSON.parse(sent)).then(function(){
-      saved = sent;
-      if (JSON.stringify(settings) === sent) status('Saved', 'ok');
-    }, function(err){
+    idleStatus();
+    if (sent === saved) return;
+    app.save(JSON.parse(sent)).then(function(){ saved = sent; }, function(err){
       if (JSON.stringify(settings) !== sent) return;
       status('Not saved<button class="set-retry" id="set-retry" type="button">Retry</button>', 'bad',
         escText(err && err.message || err));
