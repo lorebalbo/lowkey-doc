@@ -29,7 +29,8 @@
   "scripts": {
     "start": "node bin/lowkey-doc.mjs",
     "build": "node bin/lowkey-doc.mjs --no-open",
-    "check": "node test/smoke.mjs"
+    "check": "node test/smoke.mjs",
+    "check:page": "node bin/lowkey-doc.mjs --config test/fixture/docs.config.json --no-open && node test/page.mjs test/fixture/.lowkey-doc/index.html"
   },
   "keywords": [
     "documentation",
