@@ -4,7 +4,7 @@ import { allCss } from './client/css.mjs';
 import { APP_JS } from './client/app.mjs';
 import { DIAGRAMS_JS } from './client/diagrams.mjs';
 import { API_JS } from './client/api.mjs';
-import { MARGIN_MIN, MARGIN_MAX } from './config.mjs';
+import { MARGIN_MIN, MARGIN_MAX, MARGIN_AUTO } from './config.mjs';
 import { CHECK_SVG } from './sections.mjs';
 
 const escAttr = (s) => String(s)
@@ -20,6 +20,7 @@ export function renderPage({ cfg, docs, reviews = {}, comments = [], was = {}, f
     comments: cfg.comments !== false,
     reviews: cfg.reviews !== false,
     margin: cfg.layout.margin,
+    marginAuto: MARGIN_AUTO,
     theme: cfg.theme,
   };
   // The reader's own theme, if they picked one in the settings, replaces the
@@ -28,10 +29,10 @@ export function renderPage({ cfg, docs, reviews = {}, comments = [], was = {}, f
   const themeKey = JSON.stringify(cfg.ns + ':theme').replace(/</g, '\\u003c');
   const themeBoot = '<script>try{var t=localStorage.getItem(' + themeKey + ');' +
     'if(t==="system"||t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}<\/script>';
-  // the theme and fixed margins are set on the root, so the page is painted and
+  // the theme and the margins are set on the root, so the page is painted and
   // laid out right from its first frame
-  const rootAttrs = ' data-theme="' + escAttr(cfg.theme) + '"' + (cfg.layout.margin == null ? ''
-    : ' class="fixed-margin" style="--margin:' + Number(cfg.layout.margin) + 'px"');
+  const rootAttrs = ' data-theme="' + escAttr(cfg.theme) + '" style="--margin:' +
+    Number(cfg.layout.margin ?? MARGIN_AUTO) + 'px"';
 
   const data = JSON.stringify({
     docs,
@@ -69,8 +70,7 @@ export function renderPage({ cfg, docs, reviews = {}, comments = [], was = {}, f
         </button>`;
 
   const commentBits = cfg.comments === false ? '' : `
-<div class="cmt-add" id="cmt-add" hidden><button type="button" data-kind="highlight">Highlight</button><button type="button">Comment</button></div>
-<div class="cmt-pop" id="cmt-pop" hidden></div>`;
+<div class="cmt-add" id="cmt-add" hidden><button type="button" data-kind="highlight">Highlight</button><button type="button">Comment</button></div>`;
 
   const settingsPage = `
     <section class="side-page side-set" id="settings" aria-label="Settings" hidden>
@@ -116,7 +116,7 @@ ${themeBoot}
 <style>${fontCss}${allCss()}</style>
 </head>
 <body>
-<div class="layout" id="layout">
+<div class="layout${cfg.comments === false ? ' no-notes' : ''}" id="layout">
   <button class="icon-btn side-btn" id="toggle" type="button" title="Hide sidebar  [">
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
       <rect x="1.5" y="2.5" width="13" height="11" rx="2.5"/><path d="M6 2.5v11"/>
@@ -134,14 +134,11 @@ ${themeBoot}
       <nav class="nav" id="nav"></nav>
     </div>${settingsPage}
     <div class="side-foot">
-      <button class="foot-btn" id="settings-btn" type="button" title="Settings  ," aria-controls="settings" aria-expanded="false">
-        <svg class="foot-shut" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
+      <button class="foot-btn" id="settings-btn" type="button" title="Settings  ,">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
           <path d="M2.5 4.5h6M12 4.5h1.5M2.5 11.5h1.5M7.5 11.5h6"/><circle cx="10.2" cy="4.5" r="1.7"/><circle cx="5.8" cy="11.5" r="1.7"/>
         </svg>
-        <svg class="foot-open" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3.2 8.4l3.1 3.1 6.5-7"/>
-        </svg>
-        <span class="foot-lbl foot-shut">Settings</span><span class="foot-lbl foot-open">Done</span>
+        <span>Settings</span>
       </button>
     </div>
   </aside>

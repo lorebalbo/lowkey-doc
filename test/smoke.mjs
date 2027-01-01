@@ -152,14 +152,14 @@ ok(html.includes('"reviews":true'), 'the page is told reviews are on');
 ok(html.includes('vendor/mermaid.min.js') || html.includes('cdn.jsdelivr'), 'mermaid is referenced');
 ok(html.includes('__LOWKEY_DOC__'), 'the runtime config is in the page');
 ok(html.includes('Smoke Docs'), 'the title reached the page');
-ok(html.includes('<html lang="en" data-theme="system">'), 'the page opens in the default theme, the system\'s');
+ok(html.includes('<html lang="en" data-theme="system" '), 'the page opens in the default theme, the system\'s');
 ok(html.indexOf('localStorage.getItem("lowkey-doc:smoke-docs:theme")') > 0 &&
   html.indexOf('localStorage.getItem("lowkey-doc:smoke-docs:theme")') < html.indexOf('<style>'),
   "the reader's own theme is put on the page before its styles");
 ok(html.includes('id="set-theme"') && ['light', 'dark', 'system'].every((t) => html.includes('data-pick="' + t + '"')),
   'the settings offer light, dark and system');
 const bare = { font: { css: '' }, elk: { tag: null }, mermaid: { tag: null } };
-ok(pageFor({ ...cfg, theme: 'light' }, r.docs, bare).includes('<html lang="en" data-theme="light">'),
+ok(pageFor({ ...cfg, theme: 'light' }, r.docs, bare).includes('<html lang="en" data-theme="light" '),
   'theme: light reaches the page');
 const sepia = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lowkey-doc-theme-')), 'docs.config.json');
 fs.writeFileSync(sepia, JSON.stringify({ docs, theme: 'sepia' }));
@@ -467,6 +467,12 @@ await fetch(blLive.url + '__lowkey-doc/settings', { method: 'POST', headers: { '
 await blEvents.next();
 const reset = fs.readFileSync(path.join(bl, '.lowkey-doc', 'index.html'), 'utf8');
 ok(reset.includes('"margin":120') && reset.includes('"was":' + wasFirst), 'the page rendered when the settings are saved has the reviewed words too');
+
+ok(reset.includes('style="--margin:120px"'), 'a margin the project sets is on the page from its first frame');
+await fetch(blLive.url + '__lowkey-doc/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ margin: null }) });
+await blEvents.next();
+ok(fs.readFileSync(path.join(bl, '.lowkey-doc', 'index.html'), 'utf8').includes('style="--margin:92px"'), 'and Automatic is 92 pixels');
 
 // what an agent following the write-doc skill does: the edited section's line goes
 const unmarkedData = await blEdit(blMarks, fs.readFileSync(blMarks, 'utf8').replace(/ +"first": .*\n/, ''));

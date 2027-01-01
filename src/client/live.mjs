@@ -2,23 +2,24 @@
 // Listens for rebuilds, fetches the new documents and hands them to the page,
 // which patches itself (applyUpdate() in app.mjs). A small pill in the corner says
 // what happened: what changed and where, a build that failed and why, or a
-// watcher that has gone away. None of this is in the built index.html.
+// watcher that has gone away. With nothing to say it is only a dot in the corner,
+// clear of the comments beside the text. None of this is in the built index.html.
 
 export const LIVE_CSS = `
 .live{position:fixed;right:16px;bottom:16px;z-index:12;display:flex;align-items:center;gap:7px;
-  max-width:min(520px,calc(100vw - 32px));padding:5px 11px 5px 9px;border:1px solid var(--line);
-  border-radius:999px;background:var(--surface);color:var(--muted);font-size:12px;line-height:1.4;
-  box-shadow:0 4px 16px rgb(var(--shadow) / calc(.45 * var(--shadow-k)));opacity:.72;transition:opacity .2s,border-color .2s,color .2s}
-.live:hover,.live.news,.live.bad,.live.off{opacity:1}
-.live-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent-ring)}
-.live.off .live-dot{background:var(--faint);box-shadow:none}
+  max-width:min(520px,calc(100vw - 32px));padding:3px 10px 3px 8px;border:1px solid var(--line);
+  border-radius:var(--r);background:var(--bg);color:var(--muted);font-size:12px;line-height:20px;transition:border-color .2s,color .2s}
+.live.calm{right:2px;bottom:2px;padding:1px;border-color:transparent;background:none}
+.live.calm .live-msg{display:none}
+.live-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.live.off .live-dot{background:var(--faint)}
 .live-msg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .live.go{cursor:pointer}
 .live.go:hover{color:var(--ink);border-color:var(--line-2)}
 .live.news{color:var(--ink)}
-.live.bad{align-items:flex-start;border-color:color-mix(in srgb,var(--bad) 45%,transparent);border-radius:14px;color:var(--bad)}
-.live.bad .live-dot{margin-top:5px;background:var(--bad);box-shadow:none}
-.live.bad .live-msg{white-space:pre-wrap;font-family:var(--mono);font-size:11.5px}
+.live.bad{align-items:flex-start;border-color:color-mix(in srgb,var(--bad) 45%,transparent);color:var(--bad)}
+.live.bad .live-dot{margin-top:5px;background:var(--bad)}
+.live.bad .live-msg{white-space:pre-wrap;font-family:var(--mono);font-size:12px}
 .dc-changed{animation:dc-changed 2.6s ease-out 1}
 @keyframes dc-changed{
   0%,30%{background-color:var(--accent-soft);box-shadow:0 0 0 4px var(--accent-soft)}
@@ -45,12 +46,12 @@ export const LIVE_JS = String.raw`
   function say(text, cls, onClick, ms){
     pill.className = 'live' + (cls ? ' ' + cls : '') + (onClick ? ' go' : '');
     msg.textContent = text;
-    pill.title = onClick ? 'Show me' : (cls === 'bad' ? '' : 'Rebuilt on every save');
+    pill.title = onClick ? 'Show me' : (cls === 'bad' ? '' : 'Live: rebuilt on every save');
     action = onClick || null;
     clearTimeout(calm);
     if (ms) calm = setTimeout(idle, ms);
   }
-  function idle(){ say('Live', '', null, 0); }
+  function idle(){ say('Live', 'calm', null, 0); }
   idle();
 
   pill.addEventListener('click', function(){
@@ -118,8 +119,9 @@ export const LIVE_JS = String.raw`
   var saving = 0;
   if (app) app.save = function(settings){
     saving++;
+    // keepalive: the page may be closing
     return fetch('/__lowkey-doc/settings', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings)
+      method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings)
     }).then(function(r){
       return r.json().catch(function(){ return {}; }).then(function(body){
         if (!r.ok) throw new Error(body.error || 'HTTP ' + r.status);

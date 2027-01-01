@@ -5,7 +5,7 @@
 const DARK = `
   color-scheme:dark;
   --bg:#1c1d20; --surface:#222326; --surface-2:#292a2e;
-  --ink:#d6d3cc; --muted:#a19d95; --faint:#77736c;
+  --ink:#d6d3cc; --muted:#a19d95; --faint:#8f8b83;
   --wash:236 232 224; --line:rgb(var(--wash) / .085); --line-2:rgb(var(--wash) / .15);
   --shadow:0 0 0; --shadow-k:.85;
   /* the one accent, a dusk blue, for what is lit, current or alive; reviewed is
@@ -17,15 +17,11 @@ const DARK = `
   --code-bg:rgb(var(--wash) / .06); --code-bg-on-white:rgb(var(--wash) / .07); --code-bg-table:rgb(var(--wash) / .06);
   --code-ring:rgb(var(--wash) / .1); --code-ink:#bccbdc; --code-var:#d2b47c; --code-text:#cdcac3;
   --scroll:rgb(var(--wash) / .13); --scroll-on:rgb(var(--wash) / .24);
-  --sky:radial-gradient(55% 45% at 100% 0%,rgb(134 169 212 / .05),transparent 70%);
-  /* the title card's lamp: its colour, its rim's, and how bright it burns */
-  --glow-face:120 158 206; --glow-rim:150 180 220; --glow-k:.6;
-  --card-edge-1:rgb(var(--wash) / .11); --card-edge-2:rgb(var(--wash) / .06); --card-edge-3:rgb(var(--wash) / .05);
-  --card-sheen:rgb(var(--wash) / .02); --tip-bg:#2c2d31;
+  --tip-bg:#2c2d31;
   /* HTTP verbs, and the colours code is highlighted in */
   --v-get:#8fb0d8; --v-post:#8dbd9d; --v-put:#cfaa76; --v-patch:#ada0d3; --v-delete:#d39090; --v-other:#aaa69e;
   --hl-key:#9fb9d8; --hl-str:#9cc0a3; --hl-num:#cfaa76; --hl-lit:#b3a6d4; --hl-kw:#8fb0d8;
-  --hl-type:#88bcc0; --hl-fn:#b3a6d4; --hl-var:#cf9bb3; --hl-com:#7c7973;
+  --hl-type:#88bcc0; --hl-fn:#b3a6d4; --hl-var:#cf9bb3; --hl-com:#8f8b83;
   --pie-1:#86a9d4; --pie-2:#5f84b3; --pie-3:#3f5f87; --pie-4:#a19d95; --pie-5:#45474d;
   /* diagrams */
   --dg-node:#26272b; --dg-node-line:#45464b; --dg-edge:#7f7c76; --dg-edge-text:#a19d95;
@@ -42,7 +38,7 @@ const LIGHT = `
   /* paper, not a lightbox: an off-white with a little warmth in it, and ink
      that is a deep warm grey rather than black */
   --bg:#f3f0e9; --surface:#f8f6f0; --surface-2:#ebe7de;
-  --ink:#2f2d29; --muted:#625e56; --faint:#8c877d;
+  --ink:#2f2d29; --muted:#625e56; --faint:#6e6a61;
   --wash:70 55 30; --line:rgb(var(--wash) / .12); --line-2:rgb(var(--wash) / .2);
   --shadow:70 55 30; --shadow-k:.28;
   --accent:#3a6797; --ok:#357353; --bad:#a34444; --mark:#bf8f1f;
@@ -50,13 +46,10 @@ const LIGHT = `
   --code-bg:rgb(var(--wash) / .06); --code-bg-on-white:rgb(var(--wash) / .06); --code-bg-table:rgb(var(--wash) / .055);
   --code-ring:rgb(var(--wash) / .11); --code-ink:#3b4d6e; --code-var:#87601c; --code-text:#36342f;
   --scroll:rgb(var(--wash) / .18); --scroll-on:rgb(var(--wash) / .3);
-  --sky:radial-gradient(55% 45% at 100% 0%,rgb(58 103 151 / .035),transparent 70%);
-  --glow-face:58 103 151; --glow-rim:58 103 151; --glow-k:.2;
-  --card-edge-1:rgb(var(--wash) / .16); --card-edge-2:rgb(var(--wash) / .11); --card-edge-3:rgb(var(--wash) / .1);
-  --card-sheen:rgb(255 255 255 / .4); --tip-bg:#fbfaf6;
+  --tip-bg:#fbfaf6;
   --v-get:#2f5f93; --v-post:#2f6f4c; --v-put:#8a5a16; --v-patch:#644aa0; --v-delete:#9c3a3a; --v-other:#625e56;
   --hl-key:#2f5f93; --hl-str:#3a6e4c; --hl-num:#8a5a16; --hl-lit:#644aa0; --hl-kw:#2f5f93;
-  --hl-type:#2a6b72; --hl-fn:#644aa0; --hl-var:#94416a; --hl-com:#8c877d;
+  --hl-type:#2a6b72; --hl-fn:#644aa0; --hl-var:#94416a; --hl-com:#6e6a61;
   --pie-1:#3a6797; --pie-2:#6b8fb8; --pie-3:#a3bcd6; --pie-4:#8c877d; --pie-5:#d3cec3;
   --dg-node:#fbfaf6; --dg-node-line:#c9c3b7; --dg-edge:#8c877d; --dg-edge-text:#625e56;
   --dg-group:#efebe3; --dg-group-line:#ddd8cd; --dg-hot-soft:#e2e8ef;
@@ -68,11 +61,13 @@ const LIGHT = `
 
 export const CSS = `
 *,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+/* At its top and its end the page stops, rather than bounce away from the parts
+   fixed over it. Only up and down: a swipe sideways still goes back. */
+html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 :root{
   /* Everything a theme does not change. The colour tokens below this block are
      the theme's; the derived ones here are worked out from them, so a theme
-     sets its accent once and every wash, ring and glow of it follows. */
+     sets its accent once and every wash and ring of it follows. */
   --accent-soft:color-mix(in srgb,var(--accent) 13%,transparent);
   --accent-ring:color-mix(in srgb,var(--accent) 38%,transparent);
   --ok-soft:color-mix(in srgb,var(--ok) 13%,transparent);
@@ -83,16 +78,14 @@ html{-webkit-text-size-adjust:100%}
   /* Figtree is vendored into the page as a variable font; everything after it
      is the offline fallback. Swap this one line to re-face the whole dashboard. */
   --font:Figtree,"Avenir Next","Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;
-  /* Emphasis is one notch of weight, not two: bold should read as emphasis
-     inside the sentence, not as a heavier typeface dropped into it. */
-  --semi:560; --bold:620;
+  /* The page outside its diagrams is set in five sizes of text - 12, 13, 15, 18
+     and 28px - two weights, one corner, and space in steps of 4px. A new part
+     takes one of these rather than a size of its own. */
+  --strong:600; --r:6px;
   /* --side is the sidebar's own width, --rail the room the page gives it */
-  --side:270px; --rail:var(--side);
-  /* content column: --measure is the text width, --gutter the breathing room
-     either side of it. The column is centred in the main area. */
-  --measure:92ch; --gutter:46px;
-  --column:calc(var(--measure) + var(--gutter) * 2);
-  --margin:var(--gutter);
+  --side:280px; --rail:var(--side);
+  /* the least room either side of the text: a section's number hangs in it */
+  --gutter:48px;
   /* entity tables: the header band and the row hover are washes laid over the
      box, so a classDef colour on an entity still reads through them */
   --dg-er-head:rgb(var(--wash) / .035); --dg-er-head-hot:color-mix(in srgb,var(--accent) 9%,transparent);
@@ -144,22 +137,30 @@ ${LIGHT}
   --dg-er-badge:#eef0f4; --dg-er-badge-line:#dce0e8; --dg-er-badge-ink:#5f6674;
   --dg-er-badge-pk:#dfe4ee; --dg-er-badge-pk-line:#c8d0dd;
   --dg-seq-num:#5f6674; --dg-seq-note:#fbf8ee; --dg-seq-note-line:#e7dfc4; --dg-seq-note-ink:#4f4a3a}
-  body::before{display:none}}
-/* A project that fixes its margins (layout.margin) gives the column whatever
-   the reading area leaves once they are taken: --margin runs from the edge of
-   the area to the text, so the column's own gutter is inside it. Never wider
-   than the area, never so narrow the text stops reading as a column. */
-:root.fixed-margin{--column:clamp(360px,calc(100% - var(--margin) * 2 + var(--gutter) * 2),100%)}
+  }
 body{margin:0;background:var(--bg);color:var(--ink);
-  font:15px/1.7 var(--font);
+  font:15px/24px var(--font);
   -webkit-font-smoothing:antialiased}
-/* the light the page sits in: one faint glow in the top corner, the theme's
-   (--sky). No stars or grain - anything textured behind text is noise the eye
-   has to keep filtering out. */
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--sky)}
 a{color:inherit;text-decoration:none}
-.layout{display:grid;grid-template-columns:var(--rail) 1fr;min-height:100vh}
+/* --area is the width left for reading. --side-room is the margin from its edge
+   to the text: --margin, the project's or the automatic one, as far as the area
+   leaves the text a column to be read in. Comments are written at the right of
+   the text at every width, so the right margin is never less than --beside, the
+   room they take: 288px where there is plenty, 200px where there is not. --notes
+   is the part of it --side-room does not already give. --spill is how far a
+   diagram or a wide table may run past the text, into that room, short of the
+   edge. They are set here, not on the root, as a hidden sidebar changes --rail
+   here. */
+.layout{display:grid;grid-template-columns:var(--rail) 1fr;min-height:100vh;
+  --area:calc(100vw - var(--rail));
+  --beside:clamp(200px,calc(var(--area) * .288),288px);
+  --side-room:max(var(--gutter),min(var(--margin),(var(--area) - 320px) / 2,var(--area) - 320px - var(--beside)));
+  --column:calc(100% - var(--side-room) * 2 + var(--gutter) * 2);
+  --notes:max(0px,calc(var(--beside) - var(--side-room)));
+  --spill:min(420px,calc(var(--side-room) + var(--notes) - 32px))}
 .layout.collapsed{--rail:0px}
+/* no comments in the project, or the reader has them off: no room kept for them */
+.layout.no-notes{--beside:0px}
 /* Hiding the sidebar slides it out whole: its column closes while the
    sidebar moves left by as much, so nothing in it squeezes on the way out.
    Only a toggle the reader makes is animated (.anim), never the state a page
@@ -179,242 +180,168 @@ a{color:inherit;text-decoration:none}
 ::-webkit-scrollbar-corner{background:transparent}
 @supports (-moz-appearance:none){*{scrollbar-width:thin;scrollbar-color:var(--scroll) transparent}}
 
-/* ---- sidebar ---- */
+/* ---- sidebar ----
+   Three columns run down it: the marks - the dot by the title, the icons, a
+   document's number, a section's node - are centred on x=24, the text starts at
+   40, and a section's own text at 60. */
 .side{position:sticky;top:0;width:var(--side);height:100vh;display:flex;flex-direction:column;
-  border-right:1px solid var(--line);overflow:hidden}
+  border-right:1px solid var(--line);overflow:hidden;font-size:13px;line-height:20px}
 .collapsed .side{transform:translateX(-100%);visibility:hidden}
 .anim .side{transition:transform .28s ease,visibility 0s}
 .anim.collapsed .side{transition:transform .28s ease,visibility 0s .28s}
-.side-top{padding:16px 14px 12px}
+.side-top{padding:14px 14px 14px 20px}
 .brand{min-width:0}
 /* the toggle sits at the end of the title's row (it lives outside the sidebar,
    see .side-btn), so the row keeps its 28px and the gap before it free */
 .brand-row{display:flex;align-items:center;min-width:0;padding-right:36px}
-.brand-name{flex:1;min-width:0;height:28px;line-height:28px;font-size:14px;font-weight:var(--bold);
-  letter-spacing:-.012em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.brand-name::before{content:"";display:inline-block;width:8px;height:8px;margin:0 9px 1px 2px;
-  border-radius:50%;background:var(--accent);box-shadow:0 0 10px 1px var(--accent-ring);vertical-align:middle}
-.icon-btn{width:28px;height:28px;flex:none;display:grid;place-items:center;border:1px solid transparent;
-  border-radius:999px;background:none;color:var(--muted);cursor:pointer;
-  transition:background .15s,color .15s,border-color .15s}
-.icon-btn:hover{background:var(--hover);color:var(--ink);border-color:var(--line)}
-.icon-btn svg{width:15px;height:15px}
+.brand-name{flex:1;min-width:0;height:28px;line-height:28px;font-size:15px;font-weight:var(--strong);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand-name::before{content:"";display:inline-block;width:8px;height:8px;margin:0 12px 2px 0;
+  border-radius:50%;background:var(--accent);vertical-align:middle}
+.icon-btn{width:28px;height:28px;flex:none;display:grid;place-items:center;padding:0;border:0;
+  border-radius:var(--r);background:none;color:var(--muted);cursor:pointer;transition:background .15s,color .15s}
+.icon-btn:hover{background:var(--hover);color:var(--ink)}
+.icon-btn:focus-visible,.item:focus-visible,.sub:focus-visible,.foot-btn:focus-visible{outline:2px solid var(--accent-ring);outline-offset:-2px}
+.icon-btn svg{width:16px;height:16px}
 /* One button hides the sidebar and brings it back. It can't live in the
    sidebar - the sidebar's slide would carry it off - so it is fixed over it,
-   on the title's row (.side-top's 16px down, 14px in from the edge). As the
+   on the title's row (.side-top's 14px down, 14px in from the edge). As the
    sidebar slides out the button rides along until it reaches the corner,
    12px in, and stops there; the sidebar coming back picks it up on its way.
-   That is the sidebar's own ease over 270px, cut off where the button's 215
+   That is the sidebar's own ease over 280px, cut off where the button's 225
    run out (--ride-out), or starting only once the sidebar reaches it
-   (--ride-in) - both worked out for a --side of 270px.
-   Away, it gets a ring of its own, which comes in as it stops. */
-.side-btn{position:fixed;top:16px;left:12px;z-index:8;isolation:isolate;
+   (--ride-in) - both worked out for a --side near 280px.
+   Away, it gets a face of its own, which comes in as it stops. */
+.side-btn{position:fixed;top:14px;left:12px;z-index:8;isolation:isolate;
   transform:translateX(calc(var(--side) - 55px));
   --ride-out:linear(0,.041 4.9%,.117 9.9%,.228 14.8%,.364 19.8%,.505 24.7%,.636 29.6%,.751 34.6%,.848 39.5%,.931 44.5%,1 49.4%,1);
   --ride-in:linear(0,0 15.9%,.238 24.3%,.453 32.7%,.621 41.1%,.746 49.5%,.838 58%,.904 66.4%,.949 74.8%,.979 83.2%,.995 91.6%,1)}
-.side-btn::before{content:"";position:absolute;inset:-1px;z-index:-1;border:1px solid var(--line-2);
-  border-radius:inherit;background:var(--surface);box-shadow:0 6px 18px -8px rgb(var(--shadow) / calc(.8 * var(--shadow-k)));
+.side-btn::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--bg);
   opacity:0;transition:background .15s}
 .collapsed .side-btn{transform:none}
 .collapsed .side-btn::before{opacity:1}
 .collapsed .side-btn:hover::before{background:var(--surface-2)}
-.anim .side-btn{transition:transform .28s var(--ride-in),background .15s,color .15s,border-color .15s}
-.anim.collapsed .side-btn{transition:transform .28s var(--ride-out),background .15s,color .15s,border-color .15s}
+.collapsed .side-btn:hover{background:none}
+.anim .side-btn{transition:transform .28s var(--ride-in),background .15s,color .15s}
+.anim.collapsed .side-btn{transition:transform .28s var(--ride-out),background .15s,color .15s}
 .anim .side-btn::before{transition:opacity .1s,background .15s}
 .anim.collapsed .side-btn::before{transition:opacity .14s ease .1s,background .15s}
-/* ...and the page keeps clear of it: the top bar's title, and the title card
-   when the column comes close enough to the corner (a step: 28px, or 59px) */
-.collapsed .topbar-in{padding-left:max(var(--gutter),calc(52px - max(0px,(100vw - var(--column)) / 2)))}
-.collapsed .head{margin-top:clamp(28px,calc((52px - (100vw - var(--column)) / 2) * 100),59px)}
-.anim .head{transition:margin-top .28s ease}
-.search{margin:8px 14px 6px;position:relative}
-.search input{width:100%;padding:7px 12px 7px 31px;border:1px solid var(--line);border-radius:999px;
-  background:var(--surface);color:var(--ink);font:inherit;font-size:13px;outline:none;
-  transition:border-color .15s,box-shadow .15s}
-.search input::placeholder{color:var(--faint)}
-.search input:focus{border-color:var(--accent-ring);box-shadow:0 0 0 3px var(--accent-soft)}
-.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:13px;height:13px;color:var(--faint)}
-.nav{flex:1;overflow-y:auto;overflow-x:hidden;padding:2px 10px 24px}
+/* ...and the top bar's title keeps clear of it */
+.collapsed .topbar-in{padding-left:max(var(--gutter),calc(52px + var(--gutter) - var(--side-room)))}
+.search{margin:0 12px 12px;position:relative}
+.search input{display:block;width:100%;height:32px;padding:0 8px 0 27px;border:1px solid var(--line-2);border-radius:var(--r);
+  background:none;color:var(--ink);font:inherit;outline:none;transition:border-color .15s}
+.search input::placeholder{color:var(--faint);opacity:1}
+.search input:focus{border-color:var(--accent)}
+.search svg{position:absolute;left:5px;top:9px;width:14px;height:14px;color:var(--faint)}
+.nav{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:none;padding:0 12px 24px}
 .nav::-webkit-scrollbar{width:9px}
-.nav-group{margin:16px 6px 6px;font-size:10px;font-weight:var(--bold);letter-spacing:.11em;
-  text-transform:uppercase;color:var(--faint)}
-.nav-group:first-child{margin-top:2px}
+/* the groups' names are there to tell them apart: a folder with one has no need of it */
+.nav-group{margin:20px 8px 4px;font-size:12px;color:var(--faint)}
+.nav-group:first-child{margin-top:4px}
+.nav-group.only{display:none}
 
-/* documents: a flat row; the open one is an outlined pill, its number lit */
-.item{position:relative;display:flex;align-items:center;gap:10px;padding:7px 10px 7px 14px;
-  border-radius:999px;cursor:pointer;color:var(--muted);transition:color .12s,background .12s,box-shadow .12s}
+/* documents: a flat row; the open one is in the ink, and heavier */
+.item{position:relative;display:flex;align-items:flex-start;padding:6px 8px 6px 4px;
+  border-radius:var(--r);cursor:pointer;color:var(--muted);transition:color .12s,background .12s}
 .item:hover{color:var(--ink);background:var(--hover)}
-.item.active{color:var(--ink);background:rgb(var(--wash) / .035);box-shadow:inset 0 0 0 1px var(--line-2)}
-.num{flex:none;align-self:baseline;min-width:15px;font-size:11px;font-weight:var(--semi);color:var(--faint);
-  font-variant-numeric:tabular-nums;transition:color .12s}
-.item:hover .num{color:var(--muted)}
-.item.active .num{color:var(--accent)}
-.item-title{flex:1;align-self:baseline;min-width:0;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item.active .item-title{font-weight:var(--semi)}
-.caret{width:13px;height:13px;flex:none;color:var(--faint);opacity:0;
+.item.active{color:var(--ink)}
+.num{flex:none;min-width:16px;margin-right:8px;text-align:center;font-variant-numeric:tabular-nums}
+.item-title{flex:1;min-width:0;overflow-wrap:anywhere}
+.item.active .item-title{font-weight:var(--strong)}
+/* the caret takes the check's place while the pointer is on the row */
+.caret{position:absolute;right:8px;top:10px;width:12px;height:12px;color:var(--faint);opacity:0;
   transition:transform .18s ease,opacity .15s}
-.item:hover .caret,.item.active .caret{opacity:1}
+.item:hover .caret{opacity:1}
+.item:hover:has(.caret)>.rv-mark{opacity:0}
 .item.open .caret{transform:rotate(90deg)}
 
 /* sections: a hairline rail with one node per heading */
-.subs{display:none;position:relative;margin:2px 0 10px;padding:2px 0}
-.subs::before{content:"";position:absolute;left:20px;top:9px;bottom:9px;width:1px;background:var(--line)}
+.subs{display:none;position:relative;margin:4px 0 12px}
+.subs::before{content:"";position:absolute;left:11.5px;top:14px;bottom:14px;width:1px;background:var(--line-2)}
 .item.open+.subs{display:block}
-.sub{position:relative;display:flex;align-items:baseline;gap:8px;padding:4px 10px 4px 33px;border-radius:999px;
-  font-size:12.5px;color:var(--muted);cursor:pointer;transition:color .12s,background .12s}
-.sub::after{content:"";position:absolute;left:17px;top:50%;width:7px;height:7px;margin-top:-3.5px;
-  border-radius:50%;background:var(--bg);border:1px solid var(--line);transition:.15s}
+.sub{position:relative;display:flex;align-items:flex-start;padding:4px 8px 4px 28px;border-radius:var(--r);
+  color:var(--muted);cursor:pointer;transition:color .12s,background .12s}
+.sub::after{content:"";position:absolute;left:8px;top:10px;width:8px;height:8px;
+  border-radius:50%;background:var(--bg);border:1px solid rgb(var(--wash) / .38);transition:background .15s,border-color .15s}
 .sub:hover{color:var(--ink);background:var(--hover)}
 .sub:hover::after{border-color:var(--muted)}
-.sub.current{color:var(--ink);font-weight:var(--semi)}
-.sub.current::after{background:var(--accent);border-color:var(--accent);box-shadow:0 0 8px var(--accent-ring)}
-.sub-n{flex:none;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
-.sub.current .sub-n{color:var(--muted)}
-.sub-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* a reviewed document or section carries a green check in the sidebar */
-.rv-mark{display:none;flex:none;width:13px;height:13px;color:var(--ok)}
+.sub.current{color:var(--ink);font-weight:var(--strong)}
+.sub.current::after{background:var(--accent);border-color:var(--accent)}
+.sub-n{flex:none;min-width:20px;padding-right:4px;font-weight:400;font-variant-numeric:tabular-nums}
+.sub-t{flex:1;min-width:0;overflow-wrap:anywhere}
+/* a reviewed document or section carries a green check in the sidebar. Its room is
+   kept before it is there, so that marking one never moves its text to a new line */
+.rv-mark{opacity:0;flex:none;width:12px;height:12px;margin:4px 0 4px 8px;color:var(--ok)}
 .rv-mark svg{display:block;width:100%;height:100%}
-.is-reviewed>.rv-mark{display:block}
-.sub .rv-mark{align-self:center;width:12px;height:12px}
+.is-reviewed>.rv-mark{opacity:1}
 
 /* the foot of the sidebar: the settings, an icon with its name beside it */
-.side-foot{display:flex;padding:10px 12px;border-top:1px solid var(--line)}
-.foot-btn{flex:1;display:flex;align-items:center;gap:9px;padding:7px 12px;border:1px solid transparent;
-  border-radius:999px;background:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;
-  white-space:nowrap;overflow:hidden;transition:background .15s,color .15s,border-color .15s}
-.foot-btn:hover{background:var(--hover);color:var(--ink);border-color:var(--line)}
-.foot-btn svg{flex:none;width:15px;height:15px}
-.foot-btn[aria-expanded=true]{color:var(--ink)}
-.foot-btn[aria-expanded=true] .foot-shut,.foot-btn:not([aria-expanded=true]) .foot-open{display:none}
+.side-foot{display:flex;padding:12px;border-top:1px solid var(--line)}
+.foot-btn{flex:1;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 4px;border:0;
+  border-radius:var(--r);background:none;color:var(--muted);font:inherit;text-align:left;cursor:pointer;
+  white-space:nowrap;overflow:hidden;transition:background .15s,color .15s}
+.side-foot[hidden]{display:none}
+.foot-btn:hover{background:var(--hover);color:var(--ink)}
+.foot-btn svg{flex:none;width:16px;height:16px}
 @media print{.side-foot{display:none}}
 `;
 
 export const CSS_MAIN = `
 /* ---- main ---- */
 .main{min-width:0;display:flex;flex-direction:column}
-/* The title is a card: a slab of dark glass, lit by one blue light that sits
-   just off its bottom-left corner. Everything on it is that light or the sky
-   above, so it falls where a real one would:
-   - the face glows from the corner and fades out smoothly;
-   - the light is also fed into the glass, and runs along inside its edge both
-     ways - up the left side and over the top, along the bottom and up the
-     right - leaking out as it goes, so the edge glows brightest at the
-     corner and dims the further it travels, until the two runs die out
-     near the top-right corner;
-   - a bend leaks more light than a straight, so the two corners it rounds,
-     top-left and bottom-right, glint where the run turns;
-   - under all of it the edge keeps the grey of the sky, brighter on top.
-   Two faint copies of the light, one a little along the bottom and one a
-   little up the side, fade in and out of step, so it drifts and breathes too
-   slowly to watch; each one feeds a little more light to the corner on its
-   side. Its text keeps the column's gutter, so it starts on the same edge as
-   the prose.
-   The edge is painted by the border-box layers rather than a border colour,
-   so it can carry the light; the card can't clip its overflow without
-   clipping that edge, so long words wrap instead. Nothing repeats: a
-   repeating gradient wraps its far side round into the opposite border. */
-.head{--lamp:-24px calc(100% + 24px);
-  /* the middle of each rounded corner's curve, where a glint sits */
-  --bend-tl:7px 7px; --bend-br:calc(100% - 7px) calc(100% - 7px);
-  position:relative;isolation:isolate;width:calc(100% - 32px);max-width:var(--column);
-  margin:28px auto 34px;padding:46px var(--gutter) 48px;border:1px solid transparent;border-radius:24px;
-  overflow-wrap:break-word;
-  background:
-    radial-gradient(90% 140% at var(--lamp),rgb(var(--glow-face) / calc(.52 * var(--glow-k))),rgb(var(--glow-face) / calc(.442 * var(--glow-k))) 17%,
-      rgb(var(--glow-face) / calc(.284 * var(--glow-k))) 33%,rgb(var(--glow-face) / calc(.146 * var(--glow-k))) 50%,rgb(var(--glow-face) / calc(.058 * var(--glow-k))) 67%,rgb(var(--glow-face) / calc(.013 * var(--glow-k))) 83%,
-      transparent) padding-box,
-    linear-gradient(var(--card-sheen),transparent 45%) padding-box,
-    linear-gradient(var(--surface),var(--surface)) padding-box,
-    radial-gradient(circle 160px at var(--bend-tl),rgb(var(--glow-rim) / calc(.6 * var(--glow-k))),rgb(var(--glow-rim) / calc(.364 * var(--glow-k))) 6%,
-      rgb(var(--glow-rim) / calc(.205 * var(--glow-k))) 14%,rgb(var(--glow-rim) / calc(.106 * var(--glow-k))) 25%,
-      rgb(var(--glow-rim) / calc(.046 * var(--glow-k))) 40%,rgb(var(--glow-rim) / calc(.013 * var(--glow-k))) 60%,transparent) border-box,
-    radial-gradient(circle 160px at var(--bend-br),rgb(var(--glow-rim) / calc(.48 * var(--glow-k))),rgb(var(--glow-rim) / calc(.291 * var(--glow-k))) 6%,
-      rgb(var(--glow-rim) / calc(.164 * var(--glow-k))) 14%,rgb(var(--glow-rim) / calc(.085 * var(--glow-k))) 25%,
-      rgb(var(--glow-rim) / calc(.037 * var(--glow-k))) 40%,rgb(var(--glow-rim) / calc(.01 * var(--glow-k))) 60%,transparent) border-box,
-    radial-gradient(150% 150% at var(--lamp),rgb(var(--glow-rim) / calc(.85 * var(--glow-k))),rgb(var(--glow-rim) / calc(.681 * var(--glow-k))) 10%,
-      rgb(var(--glow-rim) / calc(.543 * var(--glow-k))) 20%,rgb(var(--glow-rim) / calc(.427 * var(--glow-k))) 30%,rgb(var(--glow-rim) / calc(.33 * var(--glow-k))) 40%,rgb(var(--glow-rim) / calc(.248 * var(--glow-k))) 50%,
-      rgb(var(--glow-rim) / calc(.178 * var(--glow-k))) 60%,rgb(var(--glow-rim) / calc(.12 * var(--glow-k))) 70%,rgb(var(--glow-rim) / calc(.071 * var(--glow-k))) 80%,rgb(var(--glow-rim) / calc(.032 * var(--glow-k))) 90%,
-      transparent) border-box,
-    linear-gradient(var(--card-edge-1),var(--card-edge-2) 55%,var(--card-edge-3)) border-box;
-  background-repeat:no-repeat}
-/* the two drifting copies: each lights the edge fully, and the face by half
-   near the light and not at all by the far corners, so the more light it
-   sends round a bend shows on the edge, not as a smudge on the face */
-.head::before,.head::after{content:"";position:absolute;inset:-1px;z-index:-1;pointer-events:none;
-  border:1px solid transparent;border-radius:inherit;opacity:0;
-  -webkit-mask:radial-gradient(90% 140% at 0 100%,rgba(0,0,0,.5),#000 60%) padding-box,linear-gradient(#000 0 0);
-  -webkit-mask-composite:xor;mask-composite:exclude;
-  animation:head-lamp 13s ease-in-out infinite alternate}
-.head::before{background:
-  radial-gradient(circle 160px at var(--bend-br),rgb(var(--glow-rim) / calc(.3 * var(--glow-k))),rgb(var(--glow-rim) / calc(.182 * var(--glow-k))) 6%,
-    rgb(var(--glow-rim) / calc(.102 * var(--glow-k))) 14%,rgb(var(--glow-rim) / calc(.053 * var(--glow-k))) 25%,
-    rgb(var(--glow-rim) / calc(.023 * var(--glow-k))) 40%,rgb(var(--glow-rim) / calc(.006 * var(--glow-k))) 60%,transparent) border-box,
-  radial-gradient(70% 120% at 96px calc(100% + 24px),
-    rgb(var(--glow-face) / calc(.16 * var(--glow-k))),rgb(var(--glow-face) / calc(.107 * var(--glow-k))) 25%,rgb(var(--glow-face) / calc(.04 * var(--glow-k))) 50%,rgb(var(--glow-face) / calc(.008 * var(--glow-k))) 75%,
-    transparent) border-box;background-repeat:no-repeat}
-.head::after{background:
-  radial-gradient(circle 160px at var(--bend-tl),rgb(var(--glow-rim) / calc(.3 * var(--glow-k))),rgb(var(--glow-rim) / calc(.182 * var(--glow-k))) 6%,
-    rgb(var(--glow-rim) / calc(.102 * var(--glow-k))) 14%,rgb(var(--glow-rim) / calc(.053 * var(--glow-k))) 25%,
-    rgb(var(--glow-rim) / calc(.023 * var(--glow-k))) 40%,rgb(var(--glow-rim) / calc(.006 * var(--glow-k))) 60%,transparent) border-box,
-  radial-gradient(70% 120% at -24px calc(100% - 26px),
-    rgb(var(--glow-face) / calc(.16 * var(--glow-k))),rgb(var(--glow-face) / calc(.107 * var(--glow-k))) 25%,rgb(var(--glow-face) / calc(.04 * var(--glow-k))) 50%,rgb(var(--glow-face) / calc(.008 * var(--glow-k))) 75%,
-    transparent) border-box;background-repeat:no-repeat;animation-duration:19s;animation-delay:-8s}
-@keyframes head-lamp{to{opacity:1}}
-@media (prefers-reduced-motion:reduce){.head::before,.head::after{animation:none}}
-.head h1{margin:0;font-size:36px;line-height:1.12;font-weight:650;letter-spacing:-.034em;color:var(--ink)}
-.head .lede{margin:14px 0 0;font-size:15.5px;line-height:1.62;color:var(--muted)}
+/* The title, its standfirst, and the document's Reviewed button at the end of its line. */
+.head{width:100%;max-width:var(--column);margin:0 auto;padding:56px var(--gutter) 0;overflow-wrap:break-word;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px}
+.head h1{margin:0;font-size:28px;line-height:36px;font-weight:var(--strong);letter-spacing:-.02em;color:var(--ink)}
+.head .lede{grid-column:1/-1;grid-row:2;margin:12px 0 0;color:var(--muted)}
 .lede>*{margin:0}
-.lede>*+*{margin-top:10px}
-.doc{padding:4px var(--gutter) 30px;width:100%;max-width:var(--column);margin-inline:auto}
+.lede>*+*{margin-top:8px}
+.doc{padding:0 var(--gutter) 32px;width:100%;max-width:var(--column);margin-inline:auto}
 
 /* ---- prev / next ----
    Always at the very bottom of the page: under a long document it follows the
    text, and under a short one it is pushed down to the foot of the screen
-   (the page is at least a screen tall, and the buttons take what is left). */
-.docnav{width:100%;max-width:var(--column);margin:auto auto 0;padding:24px var(--gutter) 32px;
-  display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.docnav-btn{display:flex;flex-direction:column;gap:5px;min-width:0;padding:18px 20px;
-  background:var(--surface);border:1px solid var(--line);border-radius:18px;
-  transition:background .2s ease,border-color .2s ease}
-.docnav-btn:hover{border-color:var(--line-2);
-  background:radial-gradient(110% 140% at 100% 0%,color-mix(in srgb,var(--accent) 13%,transparent),transparent 60%),var(--surface-2)}
+   (the page is at least a screen tall, and the links take what is left). */
+.docnav{width:100%;max-width:var(--column);margin:auto auto 0;padding:32px var(--gutter);
+  display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:13px;line-height:20px}
+.docnav-btn{min-width:0;color:var(--muted)}
 .docnav-btn.next{grid-column:2;text-align:right}
-.docnav-label{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint)}
-.docnav-title{font-size:14px;font-weight:var(--semi);letter-spacing:-.01em;color:var(--ink);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.docnav-label{display:block;font-size:12px;color:var(--faint)}
+.docnav-title{display:block;color:var(--ink);overflow-wrap:anywhere}
+.docnav-btn:hover .docnav-title{color:var(--accent)}
 
 /* ---- sections ----
    Every heading owns the blocks under it, so a section can be folded away and
    the space between two of them can be set as one rule instead of guessed at
    from heading margins. */
-.doc [id]{scroll-margin-top:102px}
-.sec{margin-top:30px}
-.doc>.sec{margin-top:54px;padding-top:32px;border-top:1px solid var(--line)}
-.doc>.sec:first-child{margin-top:2px;padding-top:0;border-top:0}
-.sec .sec{margin-top:34px}
+.doc [id],.sec-head{scroll-margin-top:48px}
+.collapsed .doc [id],.collapsed .sec-head{scroll-margin-top:92px}
+/* space alone parts two sections, and there is less of it the deeper they sit */
+.sec{margin-top:32px}
+.doc>.sec{margin-top:48px}
 .sec .sec .sec{margin-top:24px}
-.sec .sec .sec .sec{margin-top:18px}
 .sec.shut>.sec-body{display:none}
 
 .sec-head{position:relative;display:flex;align-items:baseline;gap:11px;cursor:pointer;
-  line-height:1.32;letter-spacing:-.018em;scroll-margin-top:112px}
-h1.sec-head{margin:0 0 15px;font-size:22px;font-weight:var(--bold)}
-h2.sec-head{margin:0 0 13px;font-size:18.5px;font-weight:var(--bold)}
-h3.sec-head{margin:0 0 10px;font-size:15.5px;font-weight:var(--semi)}
-h4.sec-head,h5.sec-head,h6.sec-head{margin:0 0 8px;font-size:14px;font-weight:var(--semi);color:var(--muted)}
+  line-height:24px}
+h1.sec-head,h2.sec-head{margin:0 0 8px;font-size:18px;font-weight:var(--strong);letter-spacing:-.01em}
+/* under a chapter, a section steps down a size */
+.sec .sec>h2.sec-head,h3.sec-head{margin:0 0 8px;font-size:15px;letter-spacing:0;font-weight:var(--strong)}
+h4.sec-head,h5.sec-head,h6.sec-head{margin:0 0 4px;font-size:15px;font-weight:var(--strong);color:var(--muted)}
 /* The fold arrow and the number sit out in the margin, so a heading starts on
    the same left edge as the prose under it. The cluster is anchored by its
    right edge and grows leftwards, so the number never moves when the arrow
    fades in; its box is exactly one line tall, which is what centres both of
    them on the heading's first line whatever the heading's size. */
-.sec-gut{position:absolute;right:100%;top:0;margin-right:14px;height:1.32em;
-  display:flex;align-items:center;gap:5px;white-space:nowrap;user-select:none}
-.sec-num{font-size:.8em;font-weight:var(--semi);letter-spacing:0;color:var(--faint);
+.sec-gut{position:absolute;right:100%;top:0;margin-right:16px;height:24px;
+  display:flex;align-items:center;gap:4px;white-space:nowrap;user-select:none}
+.sec-num{font-size:13px;font-weight:400;letter-spacing:0;color:var(--muted);
   font-variant-numeric:tabular-nums}
 .sec-txt{min-width:0}
 .sec-head em{font-family:var(--serif);font-style:italic;font-weight:500;letter-spacing:-.005em;color:var(--accent)}
 .sec-tog{flex:none;width:18px;height:18px;padding:0;display:grid;place-items:center;
-  border:0;border-radius:6px;background:none;color:var(--faint);
+  border:0;border-radius:4px;background:none;color:var(--faint);
   cursor:pointer;opacity:0;transition:opacity .15s,background .15s,color .15s}
 .sec-tog svg{width:12px;height:12px;transition:transform .18s ease}
 .sec-tog:hover{background:var(--hover);color:var(--ink)}
@@ -422,7 +349,7 @@ h4.sec-head,h5.sec-head,h6.sec-head{margin:0 0 8px;font-size:14px;font-weight:va
 .sec.shut>.sec-head{margin-bottom:0;color:var(--muted)}
 .sec.shut>.sec-head .sec-num{color:var(--muted)}
 .sec.shut>.sec-head .sec-tog svg{transform:rotate(-90deg)}
-.h-anchor{flex:none;font-size:.78em;font-weight:400;color:var(--faint);
+.h-anchor{flex:none;font-size:13px;font-weight:400;color:var(--faint);
   opacity:0;transition:opacity .15s,color .15s}
 .sec-head:hover .h-anchor{opacity:1}
 .h-anchor:hover{color:var(--ink)}
@@ -435,77 +362,57 @@ h4.sec-head,h5.sec-head,h6.sec-head{margin:0 0 8px;font-size:14px;font-weight:va
 .sec.is-lit{position:relative;isolation:isolate}
 .sec.is-lit::after{content:"";position:absolute;z-index:-1;pointer-events:none;
   top:-14px;bottom:-14px;left:calc(0px - var(--lit-l,16px));right:calc(0px - var(--lit-r,16px));
-  border:1px solid var(--accent-ring);border-radius:16px;
-  background:linear-gradient(var(--accent-soft),color-mix(in srgb,var(--accent) 2.5%,transparent) 260px);
-  box-shadow:0 0 24px -6px var(--accent-ring);
+  border:1px solid var(--accent-ring);border-radius:var(--r);
   animation:sec-lit 2.4s ease-in-out both}
-/* a chapter's box starts at the rule above it; the ring starts at its heading */
-.doc>.sec.is-lit:not(:first-child)::after{top:18px}
 @keyframes sec-lit{0%{opacity:0}16%,48%{opacity:1}100%{opacity:0}}
 
 /* ---- reviews ----
-   Every section, and the document in its header card, has a Reviewed button:
-   a grey check until the reader marks it, then green. On a heading the word
-   shows only on hover, so a page of unread headings is not a page of labels. */
-.rv{flex:none;align-self:center;margin-left:auto;display:inline-flex;align-items:center;gap:6px;
-  padding:3px 4px 3px 9px;border:1px solid transparent;border-radius:999px;background:none;
-  color:var(--faint);font:inherit;font-size:11.5px;font-weight:var(--semi);letter-spacing:0;line-height:1;
-  cursor:pointer;transition:color .15s,background .15s,border-color .15s}
-.rv svg{width:16px;height:16px;flex:none}
-.rv svg circle{transition:fill .15s,stroke .15s}
-.rv::before{content:"Reviewed";opacity:0;transition:opacity .15s}
-.sec-head:hover>.rv::before,.rv:focus-visible::before,.rv.is-on::before{opacity:1}
+   Every section, and the document beside its title, has a Reviewed button:
+   a grey check until the reader marks it, then green. What it does, and when it
+   was done, is in its tooltip. */
+.rv{flex:none;align-self:flex-start;margin:0 -4px 0 auto;display:grid;place-items:center;width:24px;height:24px;
+  padding:0;border:0;border-radius:var(--r);background:none;color:var(--faint);cursor:pointer;transition:color .15s,background .15s}
+.rv svg{width:16px;height:16px}
 .rv:hover{color:var(--ink);background:var(--hover)}
 .rv:focus-visible{outline:2px solid var(--ok-ring);outline-offset:1px}
 .rv.is-on{color:var(--ok)}
-.rv.is-on svg circle{fill:var(--ok);stroke:var(--ok)}
-.rv.is-on svg path{stroke:var(--on-ink)}
-.rv.is-on:hover{color:var(--ok);background:var(--ok-soft)}
-/* the document's own, in the corner of the header card: always labelled */
-.rv-bar{position:absolute;top:18px;right:18px;display:flex;align-items:center;gap:10px}
-.rv-count{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rv-bar{grid-column:2;grid-row:1;height:36px;display:flex;align-items:center;gap:8px}
+.rv-bar .rv{align-self:center}
+.rv-count{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .rv-count:empty{display:none}
-.rv-doc{margin:0;border-color:var(--line-2);color:var(--muted)}
-.rv-doc::before{opacity:1}
-.rv-doc.is-on{border-color:var(--ok-ring)}
 /* the words changed since a section was reviewed (paintChanges); plain on paper */
 @media screen{::highlight(rv-new){color:var(--accent)}}
 
 /* ---- prose ---- */
-.doc p{margin:0 0 18px}
-.doc>p:first-child{margin-top:6px}
+.doc p{margin:0 0 16px}
+.doc>:first-child:not(.sec){margin-top:16px}
 .sec-body>:last-child,.doc blockquote>:last-child,.doc li>:last-child{margin-bottom:0}
-.doc li{margin:6px 0}
-.doc ul,.doc ol{margin:0 0 18px;padding-left:24px}
-.doc li>ul,.doc li>ol{margin:6px 0}
+.doc li{margin:8px 0}
+.doc ul,.doc ol{margin:0 0 16px;padding-left:20px}
+.doc li>ul,.doc li>ol{margin:8px 0}
 .doc li::marker{color:var(--faint)}
-.doc ul>li::marker{color:var(--accent)}
-.doc strong{font-weight:var(--semi);color:inherit}
+.doc strong{font-weight:var(--strong);color:inherit}
 .doc em{font-style:italic}
 .doc a:not(.h-anchor),.lede a{color:var(--ink);border-bottom:1px solid var(--line-2);padding-bottom:1px;
   transition:border-color .12s,color .12s}
 .doc a:not(.h-anchor):hover,.lede a:hover{border-bottom-color:var(--accent);color:var(--accent)}
 .doc hr{margin:32px 0;border:0;border-top:1px solid var(--line)}
-.doc blockquote{margin:0 0 18px;padding:2px 0 2px 17px;border-left:2px solid var(--accent-ring);color:var(--muted)}
-/* Inline code is a plate set into the sentence: a faint white fill that
-   lifts it off the dark page, a hairline ring drawn inside the box (so it
-   costs no layout and still reads on a white table cell, where the fill
-   alone would vanish), and an ink a shade cooler than the prose, so a name
-   reads as a name without shouting. Padding is in em, so the plate tracks
-   the text it sits in, headings included. */
-.doc code,.lede code{font-family:var(--mono);font-size:.84em;letter-spacing:-.01em;
-  background:var(--code-bg);box-shadow:inset 0 0 0 1px var(--code-ring);
-  border-radius:5px;padding:.1em .38em .12em;color:var(--code-ink);white-space:nowrap;
+.doc blockquote{margin:0 0 16px;padding:0 0 0 16px;border-left:1px solid var(--line-2);color:var(--muted)}
+/* Inline code is a plate set into the sentence: a faint fill that lifts it off
+   the page, and an ink a shade cooler than the prose, so a name reads as a name
+   without shouting. Padding is in em, so the plate tracks the text it sits in,
+   headings included. */
+.doc code,.lede code{font-family:var(--mono);font-size:.867em;
+  background:var(--code-bg);border-radius:4px;padding:.1em .3em;color:var(--code-ink);line-height:1;white-space:nowrap;
   -webkit-box-decoration-break:clone;box-decoration-break:clone}
 .api code{background:var(--code-bg-on-white)}
-.doc a:not(.h-anchor) code,.lede a code{color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent-ring)}
-.doc h1 code,.doc h2 code,.doc h3 code,.doc h4 code{font-size:.86em;font-weight:var(--semi)}
+.doc a:not(.h-anchor) code,.lede a code{color:var(--accent)}
+.doc h1 code,.doc h2 code,.doc h3 code,.doc h4 code{font-weight:var(--strong)}
 /* a {placeholder} inside code: the braces fade, the name stays */
 .c-var{color:var(--code-var);font-style:italic}
 /* an HTTP verb named in the prose, alone or leading a url */
-.c-verb{font-weight:750;letter-spacing:.02em;color:var(--m-ink)}
-.doc code.c-verb-only{color:var(--m-ink);background:var(--m-soft);box-shadow:inset 0 0 0 1px var(--m-ring);
-  font-weight:750;font-size:.78em;letter-spacing:.04em;padding:.14em .44em .12em;vertical-align:.04em}
+.c-verb{font-weight:var(--strong);letter-spacing:.02em;color:var(--m-ink)}
+.doc code.c-verb-only{color:var(--m-ink);background:var(--m-soft);font-weight:var(--strong);font-size:12px;letter-spacing:.02em}
 /* one colour per verb, as a family: ink for text, a soft fill and a ring for
    plates, and a solid for the badge on a call's header */
 .m-get{--m-ink:var(--v-get)}
@@ -517,56 +424,50 @@ h4.sec-head,h5.sec-head,h6.sec-head{margin:0 0 8px;font-size:14px;font-weight:va
 .m-get,.m-post,.m-put,.m-patch,.m-delete,.m-head,.m-options{
   --m-soft:color-mix(in srgb,var(--m-ink) 13%,transparent);--m-ring:color-mix(in srgb,var(--m-ink) 38%,transparent)}
 .doc del{color:var(--faint)}
-.doc img{max-width:100%;border-radius:14px}
+.doc img{max-width:100%;border-radius:var(--r)}
 
 /* ---- code ---- */
-.code-wrap{position:relative;margin:0 0 20px}
-.code-lang{position:absolute;top:9px;right:12px;font-family:var(--mono);font-size:10px;
-  letter-spacing:.06em;text-transform:uppercase;color:var(--faint);pointer-events:none}
-pre.code{margin:0;padding:16px 18px;overflow-x:auto;max-width:100%;background:var(--surface);
-  border:1px solid var(--line);border-radius:16px}
-pre.code code{font-family:var(--mono);font-size:12.5px;line-height:1.62;white-space:pre;
-  letter-spacing:0;background:none;border:0;padding:0;color:var(--code-text)}
+/* a block with long lines runs past the text, as a table does, before it scrolls */
+.code-wrap{position:relative;margin:0 0 20px;width:max-content;min-width:100%;max-width:calc(100% + var(--spill))}
+.code-lang{position:absolute;top:8px;left:16px;font-size:12px;line-height:20px;color:var(--faint);pointer-events:none}
+pre.code{margin:0;padding:12px 16px;overflow-x:auto;max-width:100%;background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--r)}
+.code-lang+pre.code{padding-top:32px}
 
 /* ---- tables ---- */
-.table-wrap{margin:0 0 20px;overflow-x:auto;max-width:100%;background:var(--surface);
-  border:1px solid var(--line);border-radius:16px}
-table{border-collapse:collapse;width:100%;font-size:13.5px}
-th,td{padding:10px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
-th{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);
-  font-weight:var(--bold);white-space:nowrap;background:var(--surface-2)}
+/* a table is as wide as the text, and runs past it only as far as its cells ask */
+.table-wrap{margin:0 0 20px;overflow-x:auto;width:max-content;min-width:100%;max-width:calc(100% + var(--spill));background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--r)}
+table{border-collapse:collapse;width:100%;font-size:13px;line-height:20px}
+th,td{padding:8px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--muted);font-weight:var(--strong);white-space:nowrap}
 tbody tr:last-child td{border-bottom:0}
-/* Code in a table is often a whole column of it, and a ringed plate on every
-   row turns the column into a grid of boxes. Here it is a soft fill with no
-   ring, a size up from inline code, so a value reads as the
-   value of the row, not as a tag stuck on it. A header keeps its code as
-   written: the header's capitals would change the name. */
-.doc td code{font-size:12.5px;letter-spacing:-.005em;font-weight:500;color:var(--code-ink);
-  background:var(--code-bg-table);box-shadow:none;padding:.2em .5em .22em;border-radius:6px;white-space:normal}
-.doc th code{font-size:11.5px;letter-spacing:0;text-transform:none;font-weight:var(--semi);color:var(--muted);
-  background:var(--code-bg-table);box-shadow:none;padding:.12em .42em}
+/* a table written with no headings has none, not an empty band */
+thead:not(:has(th:not(:empty))){display:none}
+/* code in a table is often a whole column of it, so it wraps with its cell */
+.doc td code{font-size:12px;white-space:normal}
+.doc th code{font-size:12px;font-weight:var(--strong);color:var(--muted)}
 
 /* ---- api calls ----
    A call is a neutral box: a solid badge in the colour of its verb, the url
    in mono beside it, and a chevron. The header is all there is until it is clicked;
    the body then lists what each part of the url is. */
-.api{margin:0 0 20px;background:var(--surface);border:1px solid var(--line);border-radius:16px;
+.api{margin:0 0 20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
   overflow:hidden}
 .api-head{display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 12px 8px 15px;
   background:var(--surface);transition:background .12s}
 .api-head[role=button]{cursor:pointer;user-select:text}
 .api-head[role=button]:hover{background:var(--surface-2)}
-.api-head:focus-visible{outline:2px solid var(--m-ring);outline-offset:-2px;border-radius:15px}
-.api-verb{flex:none;min-width:62px;padding:3px 10px;border-radius:999px;text-align:center;
-  font:750 11px/1.5 var(--font);letter-spacing:.07em;color:var(--m-ink);background:var(--m-soft);
-  box-shadow:inset 0 0 0 1px var(--m-ring)}
-.doc .api-url{flex:1;min-width:0;padding:0;background:none;box-shadow:none;border-radius:0;
-  font-size:13px;letter-spacing:-.005em;color:var(--ink);white-space:normal;overflow-wrap:anywhere}
+.api-head:focus-visible{outline:2px solid var(--m-ring);outline-offset:-2px;border-radius:var(--r)}
+.api-verb{flex:none;min-width:62px;padding:0 8px;border-radius:4px;text-align:center;
+  font:var(--strong) 12px/20px var(--font);color:var(--m-ink);background:var(--m-soft)}
+.doc .api-url{flex:1;min-width:0;padding:0;background:none;border-radius:0;
+  font-size:13px;color:var(--ink);white-space:normal;overflow-wrap:anywhere}
 .api-scheme{color:var(--faint)}
-.api-url .c-var{color:var(--m-ink);font-style:normal;font-weight:var(--semi)}
-.api-title{flex:none;max-width:34%;font-size:12.5px;color:var(--muted);white-space:nowrap;
+.api-url .c-var{color:var(--m-ink);font-style:normal;font-weight:var(--strong)}
+.api-title{flex:none;max-width:34%;font-size:13px;color:var(--muted);white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis}
-.api-tog{flex:none;width:22px;height:22px;display:grid;place-items:center;border-radius:999px;
+.api-tog{flex:none;width:22px;height:22px;display:grid;place-items:center;border-radius:var(--r);
   color:var(--faint);transition:transform .18s ease,color .15s,background .15s}
 .api-tog svg{width:13px;height:13px}
 .api-head:hover .api-tog{color:var(--ink);background:var(--hover)}
@@ -579,17 +480,16 @@ tbody tr:last-child td{border-bottom:0}
 .api-body{display:none;margin:0;padding:6px 0;border-top:1px solid var(--line)}
 .api.is-open .api-body{display:block}
 .api-row{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 18px;
-  align-items:baseline;padding:8px 16px 8px 18px;font-size:13.5px;line-height:1.6}
+  align-items:baseline;padding:8px 16px;font-size:13px;line-height:20px}
 .api-row+.api-row{border-top:1px solid var(--dg-er-line)}
 .api-row dt{margin:0}
-.api-row dt code{font-size:12px}
-.api-row dt .c-var{color:var(--m-ink);font-style:normal;font-weight:var(--semi)}
-.api-row dd{margin:0;font-size:13.5px;line-height:1.6;color:var(--ink)}
+.api-row dt .c-var{color:var(--m-ink);font-style:normal;font-weight:var(--strong)}
+.api-row dd{margin:0;color:var(--ink)}
 .api-row dd p{margin:0}
 .api-row dd ul{margin:4px 0 0;padding-left:18px}
 .api-row dd li{margin:2px 0}
 .api-tip-key{margin-bottom:5px}
-.api-tip-key code{font-weight:var(--semi);color:var(--ink)}
+.api-tip-key code{font-weight:var(--strong);color:var(--ink)}
 .dg-tip.api-tip .c-var{color:var(--code-var);font-style:normal}
 .dg-tip.api-tip ul{margin:5px 0 0;padding-left:16px}
 /* ---- http examples ----
@@ -598,29 +498,29 @@ tbody tr:last-child td{border-bottom:0}
    when it is JSON. A response wears its status in the badge, in the colour of
    what it means; written after the request in the same block, it sits
    under it in the same box. */
-.http{margin:0 0 20px;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.http{margin:0 0 20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .http-msg+.http-msg{border-top:1px solid var(--line)}
 /* the response, when it follows the request in the same box: set a step
    back, so the two read as what was sent and what came back */
 .http-msg.is-res:not(:first-child){background:rgb(var(--wash) / .015)}
 .http-msg.is-res:not(:first-child) .http-headers{background:rgb(var(--wash) / .03)}
 .http-head{display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 14px 8px 15px}
-.http-reason{flex:1;min-width:0;font-size:13.5px;font-weight:var(--semi);color:var(--ink)}
-.http-kind{flex:none;font-size:10px;font-weight:var(--bold);letter-spacing:.09em;text-transform:uppercase;color:var(--faint)}
-.http-headers{margin:0;padding:9px 16px 9px 15px;border-top:1px solid var(--line);background:var(--surface-2);
-  font-family:var(--mono);font-size:12px;line-height:1.7}
+.http-reason{flex:1;min-width:0;font-size:13px;font-weight:var(--strong);color:var(--ink)}
+.http-kind{flex:none;font-size:12px;color:var(--faint)}
+.http-headers{margin:0;padding:9px 16px 9px 15px;border-top:1px solid var(--line);
+  font-family:var(--mono);font-size:12px;line-height:20px}
 .http-headers div{display:flex;gap:8px;min-width:0}
 .http-headers dt{flex:none;color:var(--muted)}
 .http-headers dt::after{content:":";color:var(--faint)}
 .http-headers dd{margin:0;min-width:0;color:var(--ink);overflow-wrap:anywhere}
 .http-body{margin:0;padding:14px 17px 15px;overflow-x:auto;border-top:1px solid var(--line)}
-.doc .http-body code,.doc pre.code code{font-size:12.5px;line-height:1.65;white-space:pre;letter-spacing:0;
-  background:none;box-shadow:none;border-radius:0;padding:0;color:var(--code-text)}
+.doc .http-body code,.doc pre.code code{font-size:13px;line-height:20px;white-space:pre;
+  background:none;border-radius:0;padding:0;color:var(--code-text)}
 /* json */
 .j-key{color:var(--hl-key)}
 .j-str{color:var(--hl-str)}
 .j-num{color:var(--hl-num)}
-.j-lit{color:var(--hl-lit);font-weight:var(--semi)}
+.j-lit{color:var(--hl-lit);font-weight:var(--strong)}
 .j-pun{color:var(--faint)}
 /* sql: keywords carry the statement's shape, so they get the weight; names
    stay in the ink, and what is data - strings, numbers - takes the colours
@@ -641,28 +541,48 @@ tbody tr:last-child td{border-bottom:0}
 @media print{.api-body{display:block}.api-tog{display:none}}
 
 /* ---- misc ---- */
-.empty{padding:60px var(--gutter);width:100%;max-width:var(--column);margin-inline:auto;color:var(--muted)}
+.empty{padding:56px var(--gutter);width:100%;max-width:var(--column);margin-inline:auto;color:var(--muted)}
 mark{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--ink);border-radius:3px;padding:0 2px}
-@media (max-width:820px){
-  .layout:not(.collapsed) .main{display:none}
-  :root{--gutter:20px;--side:100vw}
-  :root.fixed-margin{--column:100%}
-  .docnav{grid-template-columns:1fr}
-  .docnav-btn.next{grid-column:1;text-align:left}
-  .head{width:calc(100% - 20px);margin-top:14px;padding-block:34px 36px}
-  .head h1{font-size:29px}
-  .body-wrap:has(>.cmt-layer.dots>:is(.cmt-card,.cmt-fold)) .doc{padding-right:46px}
-  .rv-bar{position:static;margin-top:18px}
+/* On a phone the sidebar is a page of its own over the document, which stays
+   laid out behind it: a link into the document has somewhere to land, and closing
+   the list goes back to the line it was opened from. Screen only - a printed page
+   is this narrow too, and must not lose its document. */
+@media screen and (max-width:820px){
+  :root{--gutter:20px;--side:100vw;--rail:0px}
+  :root:has(.layout:not(.collapsed)){overflow:hidden}
+  .layout{grid-template-columns:minmax(0,1fr);--column:100%;--notes:0px;--spill:0px}
+  /* Text and comments cannot be read side by side here, so the text has the
+     screen, the comments the room past its right edge, and a swipe, or a tap on
+     the words a comment is about, slides from one to the other. */
+  .main{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none}
+  .main::-webkit-scrollbar{display:none}
+  @media (prefers-reduced-motion:no-preference){.main{scroll-behavior:smooth}}
+  .body-wrap{scroll-snap-align:start}
+  .body-wrap.has-notes{width:calc(100% + 260px);padding-right:260px}
+  .has-notes>.cmt-layer::after{content:"";position:absolute;top:0;right:0;width:1px;height:1px;scroll-snap-align:end}
+  .side{position:fixed;inset:0;z-index:7;background:var(--bg);border-right:0}
+  .layout:not(.collapsed) .main{visibility:hidden}
+  .item,.sub{padding-block:10px}
+  .sub::after{top:16px}
+  .subs::before{top:20px;bottom:20px}
+  .head{padding-top:64px}
+  .doc code,.lede code{white-space:normal;overflow-wrap:anywhere}
 }
 /* Not enough room beside the column to hang the arrow and the number in:
    bring them back into the heading row rather than let them fall off-screen. */
-@media (max-width:1120px){
-  .sec-gut{position:static;height:auto;margin-right:0;align-self:center}
+@media (max-width:1050px){
+  :root{--gutter:32px}
+  .sec-head{gap:8px}
+  .sec-gut{position:static;margin-right:0}
   .sec-tog{opacity:1}
 }
 @media print{
   .side,.side-btn{display:none}.layout{grid-template-columns:1fr}
-  .head{border:0;border-radius:0;padding-block:20px;background:none}.head::before,.head::after{display:none}
+  /* paper has margins of its own */
+  .layout{--column:calc(640px + var(--gutter) * 2);--notes:0px;--spill:0px}
+  .main{overflow:visible}.body-wrap.has-notes{width:auto;padding-right:0}
+  .head{padding-top:0}
+  .doc pre.code code,.doc .http-body code{white-space:pre-wrap;overflow-wrap:anywhere}
   .sec.shut>.sec-body{display:block}.sec-tog,.h-anchor,.rv,.rv-bar,.sec.is-lit::after{display:none}
 }
 `;
@@ -671,25 +591,25 @@ mark{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--ink
    redrawn under it on every frame of a scroll, and when the browser misses one
    the bar flickers between its glass and the bare page beneath - and without
    the blur, anything short of opaque lets the text scrolling under it show.
-   It is 60px tall so the title centred in it sits on the sidebar title's line
-   (16px down, 28px high), and so does the corner button beside it. */
+   It is there only while the sidebar is not: with the sidebar open, the lit
+   document in it already says where you are. It is 56px tall so the title
+   centred in it sits on the line of the corner button beside it. */
 export const CSS_BAR = `
-.topbar{position:fixed;top:0;left:var(--rail);right:0;z-index:6;pointer-events:none;
-  display:flex;height:60px;background:var(--bg);
-  border-bottom:1px solid var(--line);transform:translateY(-101%);transition:transform .22s ease}
-.anim .topbar{transition:transform .22s ease,left .28s ease}
-.topbar.show{transform:none}
-.topbar-in{display:flex;align-items:center;gap:10px;min-width:0;width:100%;
+.topbar{position:fixed;top:0;left:var(--rail);right:0;z-index:6;pointer-events:none;visibility:hidden;
+  display:flex;height:56px;background:var(--bg);padding-right:var(--notes);
+  border-bottom:1px solid var(--line);transform:translateY(-101%);transition:transform .2s ease,visibility 0s .2s}
+.collapsed .topbar.show{transform:none;visibility:visible;transition:transform .2s ease,visibility 0s}
+.topbar-in{display:flex;align-items:center;min-width:0;width:100%;
   max-width:var(--column);margin-inline:auto;padding:0 var(--gutter)}
-.topbar b{font-size:13.5px;font-weight:var(--bold);letter-spacing:-.012em}
-.topbar span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar b{font-size:13px;line-height:20px;font-weight:var(--strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media print{.topbar{display:none}}
 `;
 
 /* ------------------------------------------------------------- diagrams */
 
 export const CSS_DIAGRAM = `
 .diagram{position:relative;margin:0 0 22px;padding:0 18px 22px;background:var(--surface);
-  border:1px solid var(--line);border-radius:18px;text-align:center;overflow-x:auto;max-width:100%}
+  border:1px solid var(--line);border-radius:var(--r);text-align:center;overflow-x:auto;max-width:100%}
 .diagram-src{display:none}
 .diagram svg{max-width:100%;height:auto}
 /* The header: what the diagram is, and what can be done with it. It spans the
@@ -697,23 +617,23 @@ export const CSS_DIAGRAM = `
    while a diagram wider than the frame is scrolled sideways. */
 .diagram-head{position:sticky;left:0;z-index:4;display:flex;align-items:center;gap:12px;min-height:40px;
   margin:0 -18px 20px;padding:6px 8px 6px 16px;border-bottom:1px solid var(--line);
-  background:var(--surface);border-radius:18px 18px 0 0;text-align:left}
+  background:var(--surface);border-radius:var(--r) var(--r) 0 0;text-align:left}
 .diagram-name{flex:1;min-width:0;display:flex;align-items:baseline;gap:9px;overflow:hidden;white-space:nowrap}
-.diagram-kind{flex:none;font-size:10px;font-weight:var(--bold);letter-spacing:.09em;text-transform:uppercase;color:var(--faint)}
-.diagram-title{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;font-weight:var(--semi);color:var(--ink)}
+.diagram-kind{flex:none;font-size:12px;color:var(--faint)}
+.diagram-title{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:var(--strong);color:var(--ink)}
 .diagram-head{cursor:pointer;transition:background .12s}
 .diagram-head:hover{background:var(--surface-2)}
 .diagram-bar{flex:none;display:flex;gap:2px}
 .diagram-btn{width:26px;height:26px;padding:0;display:grid;place-items:center;
-  background:none;border:1px solid transparent;border-radius:999px;color:var(--faint);cursor:pointer;
-  transition:background .15s,color .15s,border-color .15s}
+  background:none;border:0;border-radius:var(--r);color:var(--faint);cursor:pointer;
+  transition:background .15s,color .15s}
 .diagram-btn svg{width:14px;height:14px}
 .diagram-btn[data-act=fold] svg{transition:transform .18s ease}
 .diagram-head:hover .diagram-btn[data-act=fold],.diagram-btn:hover{color:var(--ink)}
-.diagram-btn:hover{background:var(--hover);border-color:var(--line)}
+.diagram-btn:hover{background:var(--hover)}
 .diagram:has(.diagram-out > svg):hover{border-color:var(--line-2)}
 .diagram .fail{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:left;white-space:pre-wrap}
-.diagram-note{margin-top:10px;font-size:11px;color:var(--faint);text-align:center}
+.diagram-note{margin-top:12px;font-size:12px;color:var(--faint);text-align:center}
 /* A collapsed diagram is its header and nothing else: a plain white box the
    height of a line, which a click opens again. Its chevron turns to point at
    the header, as a closed dropdown's does. */
@@ -725,9 +645,10 @@ export const CSS_DIAGRAM = `
 .diagram.is-folded .diagram-btn:not([data-act=fold]){display:none}
 @media print{.diagram.is-folded{display:none}.diagram-bar{display:none}}
 
-/* A wide diagram is allowed to spill a little past the text column - the point
-   of the column is to keep prose readable, and a diagram is not prose. */
-@media (min-width:1280px){.diagram,.table-wrap{width:calc(100% + 170px)}}
+/* A diagram is allowed past the text column - the point of the column is to
+   keep prose readable, and a diagram is not prose. It runs over the margin the
+   comments are written in, and they keep clear of it (place() in app.mjs). */
+.diagram{width:calc(100% + var(--spill));max-width:none}
 
 /* ---- the clean renderer ----
    Nothing here is decoration. Every rule exists so a reader can answer one of
@@ -846,8 +767,8 @@ svg.dg text.dg-er-def{fill:var(--dg-text-2);font-family:var(--mono);font-size:10
 @keyframes dg-fade-in{from{opacity:0}}
 /* what an entity is for, shown while the pointer is on it */
 .dg-tip{position:fixed;z-index:70;max-width:min(440px,calc(100vw - 16px));padding:9px 12px;text-align:left;
-  font-size:12.5px;line-height:1.5;color:var(--ink);background:var(--tip-bg);border:1px solid var(--line-2);border-radius:12px;
-  pointer-events:none;box-shadow:0 14px 36px -12px rgb(var(--shadow) / calc(.7 * var(--shadow-k)));animation:dg-fade-in .12s ease-out}
+  font-size:13px;line-height:20px;color:var(--ink);background:var(--tip-bg);border:1px solid var(--line-2);border-radius:var(--r);
+  pointer-events:none;box-shadow:0 4px 16px -6px rgb(var(--shadow) / calc(.7 * var(--shadow-k)));animation:dg-fade-in .12s ease-out}
 .dg-tip p{margin:0}
 .dg-tip p+p{margin-top:6px}
 .dg-tip code{font-family:var(--mono);font-size:.88em;background:rgb(var(--wash) / .11);border-radius:4px;padding:.05em .3em}
@@ -924,176 +845,141 @@ export const CSS_LIGHTBOX = `
 .lightbox-stage{position:absolute;top:50%;left:50%;transform-origin:center;will-change:transform}
 .lightbox-stage svg{max-width:none}
 .lightbox-bar{position:absolute;top:16px;right:18px;display:flex;gap:6px;align-items:center;
-  font-size:11.5px;color:var(--muted)}
+  font-size:12px;color:var(--muted)}
 .lightbox-bar button{padding:4px 12px;font:inherit;font-size:12px;background:var(--surface);
-  border:1px solid var(--line-2);border-radius:999px;color:var(--ink);cursor:pointer}
+  border:1px solid var(--line-2);border-radius:var(--r);color:var(--ink);cursor:pointer}
 .lightbox-bar button:hover{background:var(--surface-2)}
 `;
 
 export const CSS_CMT = `
-/* ---- comments: highlight + margin cards ----
-   A highlight and its card are two views of one comment, so hovering either
-   lights both (.hot); clicking either pins the pair (.on). A highlight with
-   no comment (.bare) takes the same three steps in its own colour. */
-.body-wrap{position:relative;display:flex;flex-direction:column;min-height:100vh}
-.cmt-hl{--cmt-tint:var(--accent);background:color-mix(in srgb,var(--cmt-tint) 16%,transparent);
+/* ---- comments ----
+   A comment is a note in the margin: its words, level with the line it is about.
+   Nothing is drawn round it. Its number, its day, Edit and Delete show once it is
+   clicked (.on); hovering the note or the words it quotes lights the words (.hot).
+   A highlight (.bare) has no note until it is clicked, and then only that line. */
+.body-wrap{position:relative;display:flex;flex-direction:column;min-height:100vh;padding-right:var(--notes)}
+.cmt-hl{--cmt-tint:var(--accent);background:color-mix(in srgb,var(--cmt-tint) 20%,transparent);
   padding:0;border-radius:0;color:inherit;cursor:pointer;transition:background .12s}
-.cmt-hl.hot{background:color-mix(in srgb,var(--cmt-tint) 26%,transparent)}
-.cmt-hl.on{background:color-mix(in srgb,var(--cmt-tint) 34%,transparent)}
+.cmt-hl.hot,.cmt-hl.on{background:color-mix(in srgb,var(--cmt-tint) 42%,transparent)}
 .cmt-hl.bare{--cmt-tint:var(--mark)}
 .cmt-layer{position:absolute;inset:0;pointer-events:none;z-index:2}
-.cmt-card{position:absolute;left:0;top:0;width:var(--cmt-w,264px);pointer-events:auto;padding:10px 12px;
-  background:var(--surface);border:1px solid var(--line);border-radius:14px;cursor:pointer;
-  font-size:12.5px;line-height:1.55;transition:border-color .15s ease,box-shadow .15s ease}
-.cmt-card.hot{border-color:color-mix(in srgb,var(--accent) 45%,transparent);box-shadow:0 4px 16px rgb(var(--shadow) / calc(.4 * var(--shadow-k)))}
-.cmt-card.on{border-color:color-mix(in srgb,var(--accent) 70%,transparent);box-shadow:0 6px 20px rgb(var(--shadow) / calc(.5 * var(--shadow-k)))}
-.cmt-card[hidden]{display:none!important}
-.cmt-face{display:none}
-.cmt-quote{margin:0 0 7px;padding-left:9px;border-left:2px solid color-mix(in srgb,var(--accent) 60%,transparent);color:var(--muted);
-  font-size:11.5px;line-height:1.45;overflow:hidden;
-  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cmt-note{position:absolute;pointer-events:auto;font-size:13px;line-height:20px}
+.cmt-note[hidden],.cmt-note.bare:not(.on){display:none}
+/* a table or a block of code with a comment on it stays in the column, so the
+   comment can sit level with its line */
+.table-wrap.has-cmt,.code-wrap.has-cmt{max-width:100%}
 .cmt-text{white-space:pre-wrap;overflow-wrap:anywhere}
-.cmt-foot{margin-top:9px;display:flex;align-items:center;gap:9px;font-size:11px;color:var(--faint)}
-.cmt-num{font-weight:var(--bold);color:var(--accent);font-variant-numeric:tabular-nums}
-.cmt-when{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cmt-act{padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:11px;
-  cursor:pointer;border-bottom:1px solid transparent}
-.cmt-act:hover{color:var(--ink);border-bottom-color:var(--ink)}
+.cmt-note>.cmt-text{cursor:pointer}
+.cmt-note{scroll-margin:72px 0 16px}
+.cmt-hl:focus-visible,.cmt-note>.cmt-text:focus-visible,.cmt-fold-head:focus-visible{outline:2px solid var(--accent-ring);outline-offset:3px;border-radius:2px}
+.cmt-foot{display:flex;flex-wrap:wrap;gap:0 12px;margin-top:4px;font-size:12px;color:var(--muted)}
+.cmt-note:not(.on)>.cmt-foot,.writing>.cmt-text,.writing>.cmt-foot{display:none}
+.cmt-foot>:first-child{flex:1 0 auto;white-space:nowrap}
+.bare>.cmt-foot{margin-top:0}
+.cmt-acts{display:flex;gap:12px}
+.cmt-act{padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.cmt-act:hover,.cmt-act:focus-visible{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+/* writing one: the box stands off its text by as much as its padding, so the
+   words stay on the line they will be on once saved */
+.cmt-edit textarea{display:block;width:calc(100% + 18px);min-height:54px;max-height:60vh;margin:-7px -9px 0;padding:6px 8px;
+  border:1px solid var(--line-2);border-radius:var(--r);background:var(--bg);color:var(--ink);font:inherit;resize:none;outline:none}
+.cmt-edit textarea:focus{border-color:var(--accent)}
+.cmt-edit textarea::placeholder{color:var(--faint);opacity:1}
+.cmt-edit .cmt-foot{display:flex;margin-top:8px}
+.cmt-act.go{color:var(--ink);font-weight:var(--strong)}
 
-/* comments on removed text wait in one card-shaped box at the top of the
-   margin, folded under a line with the chevron the sections fold by. Open, it
-   lists them as endnotes: the quote struck through, its rule grey, as nothing
-   on the page is lit for it */
-.cmt-fold{position:absolute;left:0;top:0;width:var(--cmt-w,264px);pointer-events:auto;
-  background:var(--surface);border:1px solid var(--line);border-radius:14px;font-size:12.5px;line-height:1.55;
-  transition:border-color .15s ease}
-.cmt-fold:has(>.cmt-fold-head:hover){border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
-.cmt-fold-head{width:100%;padding:10px 12px;display:flex;align-items:flex-start;gap:7px;background:none;border:0;
-  border-radius:inherit;color:var(--muted);font:inherit;text-align:left;text-wrap:balance;cursor:pointer}
-.cmt-fold-head svg{flex:none;width:12px;height:12px;margin-top:4px;color:var(--faint);transition:transform .18s ease}
-.cmt-fold-head[aria-expanded="false"] svg{transform:rotate(-90deg)}
-.cmt-gone-list{margin:0 12px;padding:12px 0;border-top:1px solid var(--line)}
-.cmt-gone-label{margin-bottom:12px;font-size:10px;font-weight:var(--bold);letter-spacing:.11em;
-  text-transform:uppercase;color:var(--faint)}
-.cmt-gone-item{display:grid;grid-template-columns:minmax(2ch,max-content) minmax(0,1fr);column-gap:8px}
-.cmt-gone-item+.cmt-gone-item{margin-top:20px}
-.cmt-gone-item>.cmt-num{grid-row:span 3;font-size:12px;line-height:1.45}
-.cmt-gone-item>.cmt-quote{grid-column:2;margin-bottom:5px;border-left-color:var(--line-2);
-  text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--faint) 75%,transparent)}
-.cmt-gone-item>.cmt-text,.cmt-gone-item>.cmt-foot{grid-column:2}
-.cmt-gone-item>.cmt-foot{margin-top:5px}
-.cmt-gone-item .cmt-when{flex:0 1 auto}
-
-/* tight gutters: the card shrinks to a numbered dot, opened as a popover; a
-   long number stretches it into a pill */
-.cmt-layer.dots .cmt-card{width:auto;min-width:22px;height:22px;padding:0 4px;border-radius:11px;
-  background:var(--dg-hot-soft);border-color:color-mix(in srgb,var(--accent) 60%,transparent);display:grid;place-items:center;overflow:hidden}
-.cmt-layer.dots .cmt-card.hot,.cmt-layer.dots .cmt-card.on{background:color-mix(in srgb,var(--accent) 28%,transparent);border-color:var(--accent)}
-.cmt-layer.dots .cmt-full{display:none}
-.cmt-layer.dots .cmt-face{display:block;font-size:11px;font-weight:var(--bold);color:var(--accent);
-  font-variant-numeric:tabular-nums}
-.cmt-layer.dots .cmt-fold{width:22px;height:22px;border-radius:11px}
-.cmt-layer.dots .cmt-fold-head{height:100%;padding:0;align-items:center;justify-content:center}
-.cmt-layer.dots .cmt-fold-head svg{margin:0;transform:rotate(-90deg)}
-.cmt-layer.dots .cmt-fold-txt,.cmt-layer.dots .cmt-gone-list{display:none}
+/* comments on removed text wait under one line at the top of the margin. Open,
+   it lists them as endnotes, the quote struck through */
+.cmt-fold{position:absolute;z-index:2;font-size:13px;line-height:20px;color:var(--muted)}
+.cmt-fold-head{display:flex;align-items:flex-start;gap:6px;padding:0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.cmt-fold-head:hover{color:var(--ink)}
+.cmt-fold-head svg{flex:none;width:12px;height:12px;margin-top:4px;transition:transform .18s ease}
+.cmt-fold-head[aria-expanded="true"] svg{transform:rotate(180deg)}
+.cmt-gone-item{display:grid;grid-template-columns:minmax(12px,max-content) minmax(0,1fr);column-gap:8px;margin-top:12px}
+.cmt-gone-item>*{grid-column:2}
+.cmt-gone-item>.cmt-num{grid-column:1;color:var(--accent);font-variant-numeric:tabular-nums}
+.cmt-gone-item>.cmt-text{color:var(--ink)}
+.cmt-quote{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  text-decoration:line-through;text-decoration-color:var(--faint)}
 
 /* ---- comments: floating bits ---- */
-.cmt-add{position:fixed;z-index:9;display:flex;background:var(--ink);border-radius:999px;overflow:hidden;
-  box-shadow:0 4px 16px rgb(var(--shadow) / calc(.5 * var(--shadow-k)))}
+.cmt-add{position:fixed;z-index:9;display:flex;overflow:hidden;background:var(--surface-2);border:1px solid var(--line-2);
+  border-radius:var(--r);font-size:13px;line-height:20px;box-shadow:0 2px 8px rgb(var(--shadow) / calc(.35 * var(--shadow-k)))}
 .cmt-add[hidden]{display:none}
-.cmt-add button{padding:5px 13px;background:none;color:var(--on-ink);border:0;
-  font:inherit;font-size:12px;font-weight:var(--semi);cursor:pointer}
-.cmt-add button+button{border-left:1px solid color-mix(in srgb,var(--on-ink) 22%,transparent)}
-.cmt-add button:hover{background:var(--ink-hover)}
-.cmt-pop{position:fixed;z-index:9;width:290px;max-width:calc(100vw - 24px);padding:12px;
-  background:var(--surface-2);border:1px solid var(--line-2);border-radius:16px;font-size:12.5px;
-  line-height:1.55;box-shadow:0 14px 40px rgb(var(--shadow) / calc(.6 * var(--shadow-k)))}
-.cmt-pop.bare{width:auto;padding:8px 12px}
-.cmt-pop.bare .cmt-foot{margin-top:0}
-.cmt-pop.bare .cmt-when{flex:none}
-.cmt-pop textarea{display:block;width:100%;min-height:80px;margin:0 0 9px;padding:8px 10px;
-  border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);
-  font:inherit;font-size:12.5px;line-height:1.55;resize:vertical;outline:none}
-.cmt-pop textarea:focus{border-color:var(--accent-ring)}
-.cmt-row{display:flex;align-items:center;gap:8px}
-.cmt-row .cmt-spacer{flex:1}
-.cmt-btn{padding:5px 13px;border:1px solid var(--line-2);border-radius:999px;background:transparent;
-  color:var(--ink);font:inherit;font-size:12px;cursor:pointer;transition:.15s}
-.cmt-btn:hover{background:var(--hover);border-color:rgb(var(--wash) / .32)}
-.cmt-btn.go{background:var(--ink);border-color:var(--ink);color:var(--on-ink);font-weight:var(--semi)}
-.cmt-btn.go:hover{background:var(--ink-hover);border-color:var(--ink-hover)}
-.cmt-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:10;padding:8px 16px;
-  background:var(--ink);color:var(--on-ink);border-radius:999px;font-size:12.5px;font-weight:var(--semi);
-  box-shadow:0 8px 26px rgb(var(--shadow) / calc(.55 * var(--shadow-k)))}
-@media print{.cmt-layer,.cmt-add,.cmt-pop,.cmt-toast{display:none}}
+.cmt-add button{padding:5px 12px;background:none;color:var(--ink);border:0;font:inherit;cursor:pointer}
+.cmt-add button+button{border-left:1px solid var(--line-2)}
+.cmt-add button:hover{background:var(--hover)}
+.cmt-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10;max-width:calc(100vw - 32px);padding:8px 12px;
+  background:var(--surface-2);color:var(--ink);border:1px solid var(--line-2);border-radius:var(--r);font-size:13px;line-height:20px;
+  box-shadow:0 2px 8px rgb(var(--shadow) / calc(.35 * var(--shadow-k)))}
+.cmt-toast[hidden]{display:none}
+@media print{.cmt-layer,.cmt-fold,.cmt-add,.cmt-toast{display:none}}
 `;
 
 /* ---- settings ---- */
 export const CSS_SETTINGS = `
 .side-page{flex:1;min-height:0;display:flex;flex-direction:column}
 .side-page[hidden]{display:none}
-.side-set{--quiet:color-mix(in srgb,var(--faint) 60%,var(--muted));
-  overflow-y:auto;overflow-x:hidden;padding:0 10px 24px}
+.side-set{--quiet:var(--faint);
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:none;padding:0 12px 24px}
 .side.paging .side-set{animation:page-next .22s cubic-bezier(.2,.7,.3,1)}
 .side.paging .side-docs{animation:page-back .22s cubic-bezier(.2,.7,.3,1)}
 @keyframes page-next{from{opacity:0;transform:translateX(18px)}}
 @keyframes page-back{from{opacity:0;transform:translateX(-18px)}}
 @media (prefers-reduced-motion:reduce){.side.paging .side-page{animation:none}}
 
-.set-back{display:flex;align-items:center;gap:10px;width:calc(100% - 8px);margin:8px 4px 6px;padding:7px 12px 7px 9px;
-  border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);
-  font:inherit;font-size:13px;cursor:pointer;transition:color .15s,border-color .15s,background .15s}
-.set-back:hover{color:var(--ink);border-color:var(--line-2)}
-.set-back:focus-visible{outline:none;border-color:var(--accent-ring);box-shadow:0 0 0 3px var(--accent-soft)}
-.set-back svg{flex:none;width:15px;height:15px}
+.set-back{display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:6px 8px 6px 4px;border:0;border-radius:var(--r);
+  background:none;color:var(--muted);font:inherit;text-align:left;cursor:pointer;transition:color .15s,background .15s}
+.set-back:hover{color:var(--ink);background:var(--hover)}
+.set-back:focus-visible{outline:2px solid var(--accent-ring);outline-offset:-2px}
+.set-back svg{flex:none;width:16px;height:16px}
 
-.set-group{margin-top:16px}
-.set-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 10px 2px 14px;
-  font:inherit;font-size:10px;font-weight:var(--bold);line-height:1.7;letter-spacing:.11em;text-transform:uppercase;color:var(--quiet)}
-.set-where{font-size:11.5px;font-weight:400;letter-spacing:0;text-transform:none;white-space:nowrap}
+.set-group{margin-top:20px}
+.set-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 8px 4px;
+  font:inherit;font-size:12px;color:var(--quiet)}
+.set-where{font-size:12px;white-space:nowrap}
 .set-where.ok{color:var(--ok)}
 .set-where.bad{color:var(--bad)}
-.set-where code{font-family:var(--mono);font-size:10.5px}
-.set-retry{margin:-6px -8px -6px 2px;padding:6px 8px;border:0;border-radius:999px;background:none;
-  color:var(--ink);font:inherit;font-weight:var(--semi);cursor:pointer}
+.set-where code{font-family:var(--mono);font-size:12px}
+.set-retry{margin:-6px -8px -6px 2px;padding:6px 8px;border:0;border-radius:var(--r);background:none;
+  color:var(--ink);font:inherit;font-weight:var(--strong);cursor:pointer}
 .set-retry:hover{background:var(--hover)}
 .set-retry:focus-visible{outline:2px solid var(--accent-ring);outline-offset:-2px}
 
-.set-name{display:flex;align-items:baseline;gap:8px;padding:7px 10px 3px 14px;
-  font-size:13.5px;font-weight:var(--semi);color:var(--ink);letter-spacing:-.005em}
-.set-aside{font-size:11.5px;font-weight:400;color:var(--quiet);font-variant-numeric:tabular-nums;white-space:nowrap}
+.set-name{display:flex;align-items:baseline;gap:8px;padding:6px 8px 4px;color:var(--ink);font-weight:var(--strong)}
+.set-aside{font-size:12px;font-weight:400;color:var(--quiet);font-variant-numeric:tabular-nums;white-space:nowrap}
 
-.set-rail{position:relative;margin:0 0 4px;padding:1px 0}
-.set-rail::before{content:"";position:absolute;left:21px;top:13px;bottom:13px;width:1px;background:var(--line-2)}
-.set-rail button{position:relative;display:flex;align-items:baseline;gap:8px;width:100%;padding:4px 10px 4px 39px;
-  border:0;border-radius:999px;background:none;color:var(--muted);font:inherit;font-size:12.5px;line-height:20px;text-align:left;
+.set-rail{position:relative;margin:0 0 8px}
+.set-rail::before{content:"";position:absolute;left:11.5px;top:14px;bottom:14px;width:1px;background:var(--line-2)}
+.set-rail button{position:relative;display:flex;align-items:baseline;gap:8px;width:100%;padding:4px 8px 4px 28px;
+  border:0;border-radius:var(--r);background:none;color:var(--muted);font:inherit;text-align:left;
   cursor:pointer;transition:color .12s,background .12s}
 .set-rail button:hover{color:var(--ink);background:var(--hover)}
-.set-rail button[aria-checked=true]{color:var(--ink);font-weight:var(--semi)}
+.set-rail button[aria-checked=true]{color:var(--ink);font-weight:var(--strong)}
 .set-rail button:focus-visible{outline:2px solid var(--accent-ring);outline-offset:-2px}
-.set-rail i{position:absolute;left:18px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;
-  background:var(--bg);border:1px solid var(--line-2);transition:.15s}
+.set-rail i{position:absolute;left:8px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;
+  background:var(--bg);border:1px solid rgb(var(--wash) / .38);transition:.15s}
 .set-rail button:hover i{border-color:var(--muted)}
-.set-rail [aria-checked=true] i{background:var(--accent);border-color:var(--accent);box-shadow:0 0 8px var(--accent-ring)}
+.set-rail [aria-checked=true] i{background:var(--accent);border-color:var(--accent)}
 
-.set-check{display:flex;align-items:center;gap:10px;width:100%;padding:4px 10px 4px 14px;border:0;border-radius:999px;
-  background:none;color:var(--muted);font:inherit;font-size:12.5px;line-height:20px;text-align:left;cursor:pointer;
+.set-check{display:flex;align-items:center;gap:8px;width:100%;padding:4px 8px 4px 4px;border:0;border-radius:var(--r);
+  background:none;color:var(--muted);font:inherit;text-align:left;cursor:pointer;
   transition:background .12s,color .12s}
 .set-check:hover{color:var(--ink);background:var(--hover)}
 .set-check:focus-visible{outline:2px solid var(--accent-ring);outline-offset:-2px}
-.set-check svg{flex:none;width:15px;height:15px;color:var(--quiet);transition:color .15s}
+.set-check svg{flex:none;width:16px;height:16px;color:var(--quiet);transition:color .15s}
 .set-check svg path{opacity:0;transition:opacity .15s}
 .set-check:hover svg path{opacity:.5}
 .set-check[aria-checked=true]{color:var(--ink)}
 .set-check[aria-checked=true] svg{color:var(--accent)}
 .set-check[aria-checked=true] svg path{opacity:1}
-.set-own{margin-top:10px}
+.set-own{margin-top:8px}
 .set-own+.set-own{margin-top:0}
 .set-own .set-aside{margin-left:auto}
 
-.set-px{margin-left:auto;font-size:12.5px;font-weight:400;color:var(--ink);font-variant-numeric:tabular-nums}
+.set-px{margin-left:auto;font-weight:400;color:var(--ink);font-variant-numeric:tabular-nums}
 .set-px.auto{color:var(--muted)}
-.set-ruler{--p:0;position:relative;height:28px;margin:2px 10px 0 14px}
+.set-ruler{--p:0;position:relative;height:28px;margin:4px 8px 4px}
 .set-ruler svg{position:absolute;left:0;top:0;width:100%;height:20px;overflow:visible;
   fill:none;stroke:color-mix(in srgb,var(--faint) 80%,transparent);stroke-width:1;pointer-events:none}
 .set-ruler path{vector-effect:non-scaling-stroke}
@@ -1112,27 +998,28 @@ export const CSS_SETTINGS = `
 .set-ruler input::-moz-range-thumb{box-sizing:border-box;width:14px;height:14px;border-radius:50%;
   background:var(--bg);border:1.5px solid var(--muted)}
 .set-ruler input:hover::-webkit-slider-thumb{border-color:var(--ink)}
-.set-ruler.fixed input::-webkit-slider-thumb{background:var(--accent);border-color:var(--accent);box-shadow:0 0 8px var(--accent-ring)}
-.set-ruler.fixed input::-moz-range-thumb{background:var(--accent);border-color:var(--accent);box-shadow:0 0 8px var(--accent-ring)}
+.set-ruler.fixed input::-webkit-slider-thumb{background:var(--accent);border-color:var(--accent)}
+.set-ruler.fixed input::-moz-range-thumb{background:var(--accent);border-color:var(--accent)}
 .set-ruler input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px var(--accent-soft),0 0 0 5px var(--accent-ring)}
 .set-ruler input:focus-visible::-moz-range-thumb{box-shadow:0 0 0 4px var(--accent-soft),0 0 0 5px var(--accent-ring)}
 .set-narrow{display:none}
-#set-margin-ro{margin-left:auto;font-size:12.5px;font-weight:400;font-variant-numeric:tabular-nums}
+#set-margin-ro{margin-left:auto;font-weight:400;font-variant-numeric:tabular-nums}
 @media (max-width:820px){
   .set-px,.set-ruler,#set-margin-auto,.set-note,#settings-status:not(.ok):not(.bad){display:none}
   .set-narrow{display:inline}
   .set-rail button,.set-check{padding-block:10px}
-  .set-rail::before{top:19px;bottom:19px}
+  .set-rail::before{top:20px;bottom:20px}
   .set-back,.foot-btn{min-height:40px}
 }
-.set-note{margin:6px 10px 0 14px;font-size:11.5px;line-height:1.55;color:var(--muted)}
+.set-note{margin:8px 8px 0;font-size:12px;color:var(--muted)}
 .set-note.bad{color:var(--bad)}
-.set-note code{font-family:var(--mono);font-size:.95em;color:var(--ink);white-space:nowrap}
+.set-note code{font-family:var(--mono);font-size:12px;color:var(--ink);white-space:nowrap}
 
 .mguide{position:fixed;inset:0;z-index:5;pointer-events:none;--mg:color-mix(in srgb,var(--accent) 34%,transparent)}
 .mguide[hidden]{display:none}
 .mguide.hot{--mg:color-mix(in srgb,var(--accent) 75%,transparent)}
 .mguide i{position:absolute;width:1px;border-left:1px dashed var(--mg);pointer-events:auto;cursor:ew-resize}
+.mguide i.still{pointer-events:none}
 .mguide i::before{content:"";position:absolute;top:0;bottom:0;left:-6px;width:11px}
 .mguide i.grip::after{content:"";position:absolute;top:50%;left:-5px;width:5px;height:22px;margin-top:-11px;
   border-radius:3px;background:color-mix(in srgb,var(--accent) 60%,var(--bg))}
@@ -1140,7 +1027,7 @@ export const CSS_SETTINGS = `
 .mguide b{position:absolute;display:none;height:0;border-top:1px solid var(--mg);justify-content:center}
 .mguide.hot b{display:flex}
 .mguide span{margin-top:-10px;padding:0 5px;background:var(--bg);color:var(--accent);
-  font-size:11px;font-weight:var(--semi);line-height:19px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  font-size:12px;line-height:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
 :root.mg-drag,:root.mg-drag *{cursor:ew-resize!important;user-select:none!important}
 @media print{.side-set,.mguide{display:none}}
 `;

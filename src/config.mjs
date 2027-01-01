@@ -13,6 +13,8 @@ import path from 'node:path';
 
 // the range layout.margin can take, and the page's slider with it
 export const MARGIN_MIN = 20, MARGIN_MAX = 480;
+// what it is when the project does not set it: Automatic, in the page's settings
+export const MARGIN_AUTO = 92;
 // the page's themes; the palettes themselves are in client/css.mjs
 export const THEMES = ['system', 'dark', 'light'];
 
@@ -68,8 +70,7 @@ const DEFAULTS = {
   },
   layout: {
     // The room either side of the text, from the edge of the reading area to
-    // where the text starts, in pixels. null keeps the column at its reading
-    // width and centres it, so the room either side is whatever is left over.
+    // where the text starts, in pixels. null is MARGIN_AUTO.
     // Set from the page itself too: the settings button in the sidebar.
     margin: null,
   },

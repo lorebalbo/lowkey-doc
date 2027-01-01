@@ -38,25 +38,29 @@ export const APP_JS = String.raw`
 
   var CARET = '<svg class="caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 4l4 4-4 4"/></svg>';
   var CHECK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M5.3 8.2l1.9 1.9 3.6-3.9"/></svg>';
+  var TICK = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6.5l2.7 2.7L10 3.5"/></svg>';
   var FOLD = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6L8 10.5 12.5 6"/></svg>';
 
   function buildNav(){
-    var group = null;
+    var group = null, groups = {};
+    docs.forEach(function(d){ groups[d.group] = 1; });
     docs.forEach(function(d){
       if (d.group !== group){
         group = d.group;
-        nav.appendChild(el('div', 'nav-group', group));
+        nav.appendChild(el('div', Object.keys(groups).length > 1 ? 'nav-group' : 'nav-group only', group));
       }
       var item = el('div', 'item');
       item.dataset.doc = d.id;
       item.title = d.file;
       item.appendChild(el('span', 'num', d.badge));
       item.appendChild(el('span', 'item-title', d.title));
-      if (RV_ON) item.insertAdjacentHTML('beforeend', '<span class="rv-mark" title="Reviewed">' + CHECK + '</span>');
+      if (RV_ON) item.insertAdjacentHTML('beforeend', '<span class="rv-mark" title="Reviewed">' + TICK + '</span>');
       if (d.sections.length) item.insertAdjacentHTML('beforeend', CARET);
       item.addEventListener('click', function(e){
-        if (e.target.closest('.caret') && current === d.id){ item.classList.toggle('open'); return; }
-        go(d.id);
+        // the open document's row folds its sections away, and brings them back; on a
+        // phone the row goes to the document, and only its caret folds
+        if (current === d.id && (!phone() || e.target.closest('.caret'))) item.classList.toggle('open');
+        else go(d.id);
       });
       nav.appendChild(item);
 
@@ -68,7 +72,7 @@ export const APP_JS = String.raw`
         a.title = (s.num ? s.num + '  ' : '') + s.text;
         if (s.num) a.appendChild(el('span', 'sub-n', s.num));
         a.appendChild(el('span', 'sub-t', s.text));
-        if (RV_ON) a.insertAdjacentHTML('beforeend', '<span class="rv-mark" title="Reviewed">' + CHECK + '</span>');
+        if (RV_ON) a.insertAdjacentHTML('beforeend', '<span class="rv-mark" title="Reviewed">' + TICK + '</span>');
         a.dataset.sec = s.id;
         subs.appendChild(a);
       });
@@ -83,12 +87,24 @@ export const APP_JS = String.raw`
     return m ? { id: decodeURIComponent(m[1]), anchor: m[2] && decodeURIComponent(m[2]) } : null;
   }
 
-  function go(id, anchor){
-    location.hash = '#/' + id + (anchor ? '/' + anchor : '');
+  function go(id){
+    // on a phone the document asked for may be the one behind the list
+    var at = phone() && parseHash();
+    if (at && at.id === id && !at.anchor) route();
+    else location.hash = '#/' + id;
   }
+
+  // On a phone the sidebar covers the document, so going anywhere in it puts the
+  // sidebar away. Not kept: it is where the reader went, not how they like the page.
+  var small = window.matchMedia ? matchMedia('(max-width:820px)') : null;
+  function phone(){ return !!small && small.matches; }
 
   function route(){
     var r = parseHash();
+    if (r && phone()){
+      closeSettings(true);
+      setSide(true);
+    }
     var id = r && byId[r.id] ? r.id : (recall('last') || docs[0].id);
     if (!byId[id]) id = docs[0].id;
     show(id, r && r.anchor);
@@ -98,6 +114,7 @@ export const APP_JS = String.raw`
     var d = byId[id];
     if (current !== id){
       current = id;
+      onId = null;
       keep('last', id);
 
       light(null);    // a document is kept once built: left lit, it would light again on its return
@@ -666,6 +683,12 @@ export const APP_JS = String.raw`
   }, { passive: true });
 
   addEventListener('hashchange', route);
+  // a link to where the page already is changes no hash, so on a phone it would
+  // leave the list up
+  nav.addEventListener('click', function(e){
+    var a = e.target.closest('a.sub');
+    if (a && phone() && a.hash === location.hash){ e.preventDefault(); route(); }
+  });
 
   /* ---------------- comments ---------------- */
   // Selected text is stored as a quote plus a little context either side, so a
@@ -678,11 +701,13 @@ export const APP_JS = String.raw`
   // included - at "comment 3" or "the comment on 2.3".
   //
   // A highlight is a comment with no words, kept in the same list with
-  // kind "highlight": the same wash in its own colour, no card, and a popover
-  // that holds only its number, its time and Remove.
+  // kind "highlight": the same wash in its own colour, and no note in the margin
+  // until it is clicked, when its number, its day and Remove show there.
 
   var CMT_ON = CFG.comments !== false;
-  var CARD_MAX = 264, CARD_MIN = 176, CARD_GAP = 10, EDGE = 12;
+  // a note's width at most, its distance from the text at most, from the edge of
+  // the page, and from the note above it
+  var NOTE_W = 224, NOTE_GAP = 40, EDGE = 16, NOTE_SPACE = 16;
   var QUOTE_MAX = 600;
   var READ_ONLY = 'Comments and highlights are saved to the project by lowkey-doc --watch. This page was opened from its file, so it can only show them.';
   var comments = DATA.comments || [];
@@ -690,8 +715,11 @@ export const APP_JS = String.raw`
   var cmtOn = CMT_ON && recall('cmt-off') !== '1';
   var goneOpen = recall('cmt-gone-open') === '1';
   var pending = null, ro = null, placeTick = false;
+  var onId = null;      // the comment that was clicked
+  // the one being written: { n, cap, was, box }. n is 'new' until it has a number, and
+  // cap is the words it is about, and the document they are in
+  var draft = null;
   var addBtn = document.getElementById('cmt-add');
-  var pop = document.getElementById('cmt-pop');
   var toastEl = document.getElementById('cmt-toast'), toastT = 0;
 
   function isHighlight(c){ return c.kind === 'highlight'; }
@@ -718,12 +746,14 @@ export const APP_JS = String.raw`
   function layerEl(){ return main.querySelector('.cmt-layer'); }
 
   // A change goes to docs.comments.json through lowkey-doc --watch, and the
-  // page shows the comments the reply carries, numbers and all.
-  function send(op){
+  // page shows the comments the reply carries, numbers and all. then(reply), if
+  // given, runs before they are drawn.
+  function send(op, then){
     cmtSaving++;
     return app.saveComments(op).then(function(reply){
       cmtSaving--;
       comments = reply.comments;
+      if (then) then(reply);
       renderComments();
       return reply;
     }, function(err){
@@ -739,11 +769,10 @@ export const APP_JS = String.raw`
     return false;
   }
 
+  // the day is enough beside a note; the time is in its tooltip
   function when(ts){
-    if (!ts) return '';
-    var d = new Date(ts);
-    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', ' +
-           d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    var d = new Date(ts), far = Date.now() - d > 300 * 864e5;    // a year only once the day alone could be two
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: far ? 'numeric' : undefined });
   }
 
   /* --- text addressing --- */
@@ -808,13 +837,14 @@ export const APP_JS = String.raw`
     a = flat.text.indexOf(quote, Math.max(0, a - 8));
     if (a < 0) return null;
     b = a + quote.length;
+    var lines = r.getClientRects();
     return {
       file: byId[current].file,
       where: trailAt(r.startContainer),
       quote: quote,
       prefix: flat.text.slice(Math.max(0, a - 48), a),
       suffix: flat.text.slice(b, b + 48),
-      rect: r.getBoundingClientRect()
+      first: lines[0], last: lines[lines.length - 1]
     };
   }
 
@@ -859,22 +889,37 @@ export const APP_JS = String.raw`
       m.appendChild(node);
       made.unshift(m);
     }
+    // a highlight shows nothing in the margin until it is clicked, so its words are
+    // the keyboard's only way to it; a comment has its note
+    if (made[0] && isHighlight(c)){
+      made[0].tabIndex = 0;
+      made[0].setAttribute('role', 'button');
+    }
+    made.forEach(function(m){
+      var box = m.closest('.table-wrap,.code-wrap');
+      if (box) box.classList.add('has-cmt');
+    });
     return made;
   }
 
   /* --- rendering --- */
 
   // Drawing the comments joins and splits the text nodes the changes are
-  // painted on, so wherever it stopped they are painted again.
-  function renderComments(){
-    drawComments();
+  // painted on, so wherever it stopped they are painted again. typing: whether the
+  // cursor was in the comment being written, from a caller that has already taken
+  // the page apart.
+  function renderComments(typing){
+    drawComments(typing || isTyping());
     paintChanges();
   }
 
-  function drawComments(){
+  function isTyping(){ return !!draft && draft.box.contains(document.activeElement); }
+
+  function drawComments(typing){
     if (!CMT_ON) return;
+    layout.classList.toggle('no-notes', !cmtOn);
     paintCount();
-    var body = main.querySelector('.doc'), layer = layerEl();
+    var wrap = main.querySelector('.body-wrap'), body = main.querySelector('.doc'), layer = layerEl();
     if (!body || !layer) return;
 
     [].slice.call(body.querySelectorAll('mark.cmt-hl')).forEach(function(m){
@@ -883,18 +928,33 @@ export const APP_JS = String.raw`
       p.removeChild(m);
     });
     body.normalize();
+    body.querySelectorAll('.has-cmt').forEach(function(b){ b.classList.remove('has-cmt'); });
     layer.textContent = '';
-    layer.hidden = !cmtOn;
-    if (!cmtOn) return;
+    var fold = wrap.querySelector('.cmt-fold');
+    if (fold) fold.remove();
+    if (!cmtOn) return place();
 
+    // one being edited was deleted, by an agent resolving it say: what was typed
+    // goes on as a new comment on the same words
+    if (draft && draft.n !== 'new' && !comments.some(function(c){ return c.n === draft.n; })){
+      draft.n = 'new';
+      draft.was = '';
+      toast('The comment you were editing has been deleted. Save to add it again.');
+    }
     var list = forDoc(byId[current]);
-    if (!list.length) return;
+    // the words of a comment being written are lit like any other's
+    if (draft && draft.n === 'new' && draft.cap.file === byId[current].file){
+      list = list.concat({ n: 'new', quote: draft.cap.quote, prefix: draft.cap.prefix, suffix: draft.cap.suffix, body: '' });
+    }
+    if (!list.length){ onId = null; return place(); }
 
     var flat = flatten(body);
     var found = [], lost = [];
     list.forEach(function(c){
       var at = locate(flat, c);
-      if (at) found.push({ c: c, at: at }); else lost.push(c);
+      if (at) found.push({ c: c, at: at });
+      else if (c.n === 'new') layer.appendChild(noteFor(c, null));
+      else lost.push(c);
     });
     // Painting splits text nodes, and a reading of the text taken before it
     // misses the pieces, so a range over words already painted would be
@@ -907,86 +967,84 @@ export const APP_JS = String.raw`
 
     // Words gone from the document take their comment out of its sentence, not
     // out of the project: the file may be half saved, or on another branch.
-    // Those comments lead the margin, in one box that folds.
-    if (lost.length) layer.appendChild(goneBox(lost));
-    found.forEach(function(f){ if (!isHighlight(f.c)) layer.appendChild(cardFor(f.c, f.marks[0])); });
-    place();
+    // Those comments lead the margin, under one line that folds.
+    if (lost.length) wrap.insertBefore(goneBox(lost), body);
+    found.forEach(function(f){ layer.appendChild(noteFor(f.c, f.marks[0])); });
+    mountDraft(typing);
+    setOn(onId);
   }
 
-  function numEl(c){
-    var n = el('span', 'cmt-num', String(c.n));
-    n.title = (isHighlight(c) ? 'Highlight ' : 'Comment ') + c.n;
-    return n;
-  }
-
-  // what a comment says, and its foot. Its card, its popover and its endnote
-  // all show these; a highlight has only its quote and its foot.
-  function cmtParts(box, c, rect){
-    box.appendChild(el('div', 'cmt-quote', c.quote));
-    if (!isHighlight(c)) box.appendChild(el('div', 'cmt-text', c.body));
-    box.appendChild(cmtFoot(c, rect));
-  }
-
-  // number, time, then Edit and Delete for a comment, or Remove for a
-  // highlight; rect() is where Edit opens the editor
-  function cmtFoot(c, rect){
+  // the day, then Edit and Delete for a comment, or Remove for a highlight;
+  // name: say which one it is, where its number is not already beside it
+  function cmtFoot(c, name){
     var foot = el('div', 'cmt-foot');
-    foot.appendChild(numEl(c));
-    foot.appendChild(el('span', 'cmt-when', when(c.at)));
-    if (isHighlight(c)){
-      var rm = el('button', 'cmt-act', 'Remove');
-      foot.appendChild(rm);
-      rm.addEventListener('click', function(e){ e.stopPropagation(); unmark(c); });
-      return foot;
+    var said = el('span', null, (name ? (isHighlight(c) ? 'Highlight ' : 'Comment ') + c.n + (c.at ? ', ' : '') : '') + (c.at ? when(c.at) : ''));
+    if (c.at) said.title = new Date(c.at).toLocaleString();
+    foot.appendChild(said);
+    var acts = el('span', 'cmt-acts');
+    foot.appendChild(acts);
+    var act = function(text, run){
+      var b = el('button', 'cmt-act', text);
+      b.type = 'button';
+      b.addEventListener('click', function(){ run(b); });
+      acts.appendChild(b);
+    };
+    if (isHighlight(c)) act('Remove', function(){ unmark(c); });
+    else {
+      act('Edit', function(){ if (canSave()) write(c, null); });
+      act('Delete', function(b){ armDelete(b, c); });
     }
-    var edit = el('button', 'cmt-act', 'Edit');
-    var del = el('button', 'cmt-act', 'Delete');
-    foot.appendChild(edit);
-    foot.appendChild(del);
-    edit.addEventListener('click', function(e){
-      e.stopPropagation();
-      if (canSave()) openEdit(c, rect());
-    });
-    del.addEventListener('click', function(e){ e.stopPropagation(); armDelete(del, c); });
     return foot;
   }
 
-  function cardFor(c, mark){
-    var card = el('div', 'cmt-card');
-    card.dataset.cmt = c.n;
-    card._mark = mark;
-    card.appendChild(el('span', 'cmt-face', String(c.n)));
-    var full = el('div', 'cmt-full');
-    cmtParts(full, c, function(){ return mark.getBoundingClientRect(); });
-    card.appendChild(full);
-    card.addEventListener('click', function(){
-      focusCmt(String(c.n), true);
-      if (layerEl().classList.contains('dots')) openRead(c, mark.getBoundingClientRect());
-    });
-    return card;
+  // a comment in the margin; a highlight's shows only once it is clicked
+  function noteFor(c, mark){
+    var note = el('div', 'cmt-note' + (isHighlight(c) ? ' bare' : ''));
+    note.dataset.cmt = c.n;
+    note._mark = mark;
+    if (c.n === 'new') return note;
+    if (!isHighlight(c)){
+      var text = el('div', 'cmt-text', c.body);
+      text.tabIndex = 0;
+      text.setAttribute('role', 'button');
+      // a drag that selected some of its words is not a click on it
+      text.addEventListener('click', function(){ if (window.getSelection().isCollapsed) toggleOn(String(c.n)); });
+      text.addEventListener('keydown', function(e){
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        toggleOn(String(c.n));
+      });
+      note.appendChild(text);
+    }
+    note.appendChild(cmtFoot(c, true));
+    return note;
   }
 
   // an endnote: the number leads, and divs only, as live update counts the
-  // page's blocks (BLOCKS) to judge how much of it changed. rect() is where
-  // Edit opens the editor, the entry itself unless given.
-  function goneEntry(c, rect){
+  // page's blocks (BLOCKS) to judge how much of it changed
+  function goneEntry(c){
     var item = el('div', 'cmt-gone-item');
-    cmtParts(item, c, rect || function(){ return item.getBoundingClientRect(); });
-    item.insertBefore(item.querySelector('.cmt-num'), item.firstChild);
+    item.dataset.cmt = c.n;
+    var n = el('span', 'cmt-num', String(c.n));
+    n.title = (isHighlight(c) ? 'Highlight ' : 'Comment ') + c.n;
+    item.appendChild(n);
+    item.appendChild(el('div', 'cmt-quote', c.quote));
+    if (!isHighlight(c)) item.appendChild(el('div', 'cmt-text', c.body));
+    item.appendChild(cmtFoot(c));
     return item;
   }
 
-  // one box at the top of the margin: a line that folds, and under it the
-  // comments as endnotes. A dot has no room for them, so it opens a popover.
+  // a line at the top of the margin, and under it, once opened, the comments as endnotes
   function goneBox(lost){
     var box = el('div', 'cmt-fold');
     var head = el('button', 'cmt-fold-head');
     var marked = lost.filter(isHighlight).length, said = lost.length - marked;
     head.type = 'button';
-    head.title = [said && plural(said, 'comment'), marked && plural(marked, 'highlight')].filter(Boolean).join(' and ') +
-      ' on removed text';
-    head.innerHTML = FOLD;
-    head.appendChild(el('span', 'cmt-fold-txt', head.title));
+    head.appendChild(el('span', null, [said && plural(said, 'comment'), marked && plural(marked, 'highlight')].filter(Boolean).join(' and ') +
+      ' on removed text'));
+    head.insertAdjacentHTML('beforeend', FOLD);
+    // one being edited is kept in sight
+    if (draft && lost.some(function(c){ return c.n === draft.n; })) goneOpen = true;
     head.setAttribute('aria-expanded', goneOpen);
     var list = el('div', 'cmt-gone-list');
     list.hidden = !goneOpen;
@@ -994,14 +1052,6 @@ export const APP_JS = String.raw`
     box.appendChild(head);
     box.appendChild(list);
     head.addEventListener('click', function(){
-      if (layerEl().classList.contains('dots')){
-        var r = head.getBoundingClientRect();
-        pop.textContent = '';
-        pop.appendChild(el('div', 'cmt-gone-label', head.title));
-        lost.forEach(function(c){ pop.appendChild(goneEntry(c, function(){ return r; })); });
-        placePop(r);
-        return;
-      }
       goneOpen = !goneOpen;
       keep('cmt-gone-open', goneOpen ? '1' : '');
       head.setAttribute('aria-expanded', goneOpen);
@@ -1011,40 +1061,85 @@ export const APP_JS = String.raw`
     return box;
   }
 
-  // the gutter with more room wins; too tight for a readable card and it becomes a dot
+  // Every note goes level with the line it is about. One that would cover the
+  // note above it moves down until it is clear, and one that would cover a
+  // diagram or a table that runs into the margin goes over or under it, whichever
+  // is nearer. The one being read or written keeps its line, and those above it
+  // move up instead, as long as there is somewhere to go.
   function place(){
-    var wrap = main.querySelector('.body-wrap'), body = main.querySelector('.doc');
-    var layer = layerEl();
-    if (!wrap || !body || !layer || !cmtOn) return;
-    var cards = [].slice.call(layer.children);
-    if (!cards.length) return;
-    cards.forEach(function(card){ card.hidden = !!card._mark && !card._mark.offsetParent; });
-    cards = cards.filter(function(card){ return !card.hidden; });
-    if (!cards.length) return;
+    var wrap = main.querySelector('.body-wrap'), body = main.querySelector('.doc'), layer = layerEl();
+    if (!wrap || !body || !layer) return;
+    wrap.style.minHeight = '';
+    wrap.classList.toggle('has-notes', cmtOn && !!(layer.children.length || wrap.querySelector('.cmt-fold')));
+    if (!cmtOn) return;
+    var fold = wrap.querySelector('.cmt-fold'), notes = [].slice.call(layer.children);
+    if (!fold && !notes.length) return;
 
-    var wr = wrap.getBoundingClientRect(), dr = body.getBoundingClientRect();
-    var roomL = dr.left - wr.left, roomR = wr.right - dr.right;
-    var side = roomR >= roomL ? 'right' : 'left';
-    var room = Math.max(roomL, roomR) - EDGE * 2;
-    var dots = room < CARD_MIN;
-    layer.classList.toggle('dots', dots);
-    layer.style.setProperty('--cmt-w', Math.floor(Math.min(CARD_MAX, room)) + 'px');
+    var wr = wrap.getBoundingClientRect(), dr = body.getBoundingClientRect(), pad = getComputedStyle(body);
+    var textR = dr.right - wr.left - parseFloat(pad.paddingRight);
+    // the room the stylesheet keeps beside the text (--beside), shared out
+    var room = wr.width - textR, gap = Math.min(NOTE_GAP, Math.max(20, room * .14));
+    var x = textR + gap, w = Math.min(NOTE_W, room - gap - EDGE);
+    var set = function(n){ n.style.left = Math.round(x) + 'px'; n.style.width = Math.floor(w) + 'px'; };
 
-    // past the column; a dot with no room there sits midway between the text and the window's edge
-    var edge = side === 'right' ? dr.right - wr.left + EDGE : dr.left - wr.left - EDGE;
-    var pad = getComputedStyle(body);
-    var textR = dr.right - wr.left - parseFloat(pad.paddingRight), textL = dr.left - wr.left + parseFloat(pad.paddingLeft);
-    var floor = -1e9;
-    cards.forEach(function(card){
-      var top = card._mark ? (card._mark.getBoundingClientRect().top - wr.top) : dr.top - wr.top;
-      if (top < floor) top = floor;
-      var cw = card.offsetWidth;
-      var x = side === 'right' ? edge : edge - cw;
-      if (dots) x = side === 'right' ? Math.min(x, (textR + wr.width - cw) / 2) : Math.max(x, (textL - cw) / 2);
-      card.style.left = Math.round(x) + 'px';
-      card.style.top = Math.round(top) + 'px';
-      floor = top + card.offsetHeight + CARD_GAP;
+    notes.forEach(function(n){ n.hidden = !!n._mark && !n._mark.offsetParent; set(n); });   // in a folded section
+    growDraft();
+    notes = notes.filter(function(n){ return n.offsetHeight; });
+
+    var lowest = 0;
+    if (fold){
+      set(fold);
+      growDraft();
+      var top = main.querySelector('.head h1').getBoundingClientRect().top - wr.top + 8;
+      fold.style.top = Math.round(top) + 'px';
+      lowest = top + fold.offsetHeight + NOTE_SPACE;
+    }
+    var boxes = [].map.call(body.querySelectorAll('.diagram,.table-wrap,.code-wrap,img'), function(b){ return b.getBoundingClientRect(); })
+      .filter(function(b){ return b.height && b.right - wr.left > x - 8; })
+      .map(function(b){ return [b.top - wr.top - 12, b.bottom - wr.top + 12]; });
+    var clear = function(y, h, up){
+      (up ? boxes.slice().reverse() : boxes).forEach(function(b){ if (y < b[1] && y + h > b[0]) y = up ? b[0] - h : b[1]; });
+      return y;
+    };
+    var free = function(y, h, least){
+      var under = clear(Math.max(y, least), h), over = clear(Math.max(y, least), h, true);
+      return over >= least && y - over < under - y ? over : under;
+    };
+    var list = notes.map(function(n){
+      var at = n._mark ? n._mark.getClientRects()[0] : dr;
+      return { n: n, y: at.top - wr.top + 1, h: n.offsetHeight };
+    }).sort(function(a, b){ return a.y - b.y; });
+    var down = function(from, y){
+      for (var i = from; i < list.length; i++){
+        list[i].top = free(list[i].y, list[i].h, y);
+        y = list[i].top + list[i].h + NOTE_SPACE;
+      }
+    };
+    down(0, lowest);
+
+    var k = -1;
+    list.forEach(function(e, i){ if (e.n.matches('.writing') || (k < 0 && e.n.matches('.on'))) k = i; });
+    if (k > 0){
+      var keepAt = free(list[k].y, list[k].h, lowest), y = keepAt, tops = [];
+      if (list[k].top > keepAt && keepAt >= lowest){
+        for (var i = k - 1; i >= 0; i--){
+          tops[i] = clear(Math.min(list[i].top, y - NOTE_SPACE - list[i].h), list[i].h, true);
+          y = tops[i];
+        }
+        if (y >= lowest){
+          tops.forEach(function(t, i){ list[i].top = t; });
+          list[k].top = keepAt;
+          down(k + 1, keepAt + list[k].h + NOTE_SPACE);
+        }
+      }
+    }
+    var foot = 0;
+    list.forEach(function(e){
+      e.n.style.top = Math.round(e.top) + 'px';
+      foot = Math.max(foot, e.top + e.h + NOTE_SPACE);
     });
+    // a long comment on the last lines of a short document makes the page longer
+    if (foot > wr.height) wrap.style.minHeight = Math.ceil(foot) + 'px';
   }
 
   function schedulePlace(){
@@ -1060,116 +1155,177 @@ export const APP_JS = String.raw`
     if (wrap) ro.observe(wrap);
   }
 
-  function focusCmt(id, scroll){
-    main.querySelectorAll('.cmt-card').forEach(function(c){ c.classList.toggle('on', c.dataset.cmt === id); });
-    main.querySelectorAll('mark.cmt-hl').forEach(function(m){ m.classList.toggle('on', m.dataset.cmt === id); });
-    if (!scroll) return;
-    var m = main.querySelector('mark.cmt-hl[data-cmt="' + id + '"]');
-    if (!m) return;
-    unfoldTo(m);
-    var r = m.getBoundingClientRect();
-    if (r.top < 84 || r.bottom > innerHeight - 20) m.scrollIntoView({ block: 'center' });
+  // the comment being read: its words stay lit, and its number, Edit and Delete show
+  function setOn(id){
+    onId = id !== null && layerEl().querySelector('.cmt-note[data-cmt="' + id + '"]') ? id : null;
+    id = onId;
+    layerEl().querySelectorAll('.cmt-note').forEach(function(n){
+      var on = n.dataset.cmt === id, text = n.querySelector('.cmt-text');
+      n.classList.toggle('on', on);
+      if (text) text.setAttribute('aria-expanded', on);
+    });
+    var writing = draft && String(draft.n);
+    main.querySelectorAll('mark.cmt-hl').forEach(function(m){
+      m.classList.toggle('on', m.dataset.cmt === id || m.dataset.cmt === writing);
+      if (m.hasAttribute('role')) m.setAttribute('aria-expanded', m.dataset.cmt === id);
+    });
+    place();
+  }
+  function toggleOn(id){
+    dropIdle();
+    setOn(onId === id ? null : id);
+    var note = onId && layerEl().querySelector('.cmt-note.on');
+    if (note) note.scrollIntoView({ block: 'nearest' });
+    slide(!!note);
+  }
+  // on a phone, to the comments' column or back to the text; elsewhere both are in view
+  function slide(toNotes){
+    var m = document.querySelector('.main');
+    m.scrollLeft = toNotes ? m.scrollWidth : 0;
+  }
+  // back to the comment once its editor has gone, for whoever is on the keyboard
+  function focusNote(id){
+    var t = main.querySelector('.cmt-note[data-cmt="' + id + '"] .cmt-text') ||
+      main.querySelector('.cmt-gone-item[data-cmt="' + id + '"] .cmt-act');
+    if (t) t.focus({ preventScroll: true });
   }
 
-  // a highlight and its card are one comment seen twice: hovering either lights
-  // both, so the link between the margin and the sentence is never a guess
+  // a note and the words it is about are one comment seen twice: the pointer on
+  // either lights the words, so the link between the two is never a guess
   var hotId = null;
   function hot(id){
     if (id === hotId) return;
     hotId = id;
-    main.querySelectorAll('.cmt-card').forEach(function(c){ c.classList.toggle('hot', !!id && c.dataset.cmt === id); });
     main.querySelectorAll('mark.cmt-hl').forEach(function(m){ m.classList.toggle('hot', !!id && m.dataset.cmt === id); });
   }
 
-  /* --- the floating button and popover --- */
+  /* --- the bar over a selection, and writing --- */
 
-  function showAdd(rect){
+  function showAdd(cap){
     addBtn.hidden = false;
-    var w = addBtn.offsetWidth;
-    var left = Math.min(Math.max(8, rect.left), innerWidth - w - 8);
-    var top = rect.bottom + 8;
-    if (top > innerHeight - 40) top = Math.max(8, rect.top - 34);
+    var w = addBtn.offsetWidth, h = addBtn.offsetHeight;
+    var left = Math.min(Math.max(8, (cap.first.left + cap.first.right - w) / 2), innerWidth - w - 8);
+    var top = cap.first.top - h - 6;
+    if (top < 64) top = Math.min(cap.last.bottom + 6, innerHeight - h - 8);
     addBtn.style.left = Math.round(left) + 'px';
     addBtn.style.top = Math.round(top) + 'px';
   }
   function hideAdd(){ if (addBtn) addBtn.hidden = true; }
 
-  // bare: the compact popover a highlight opens, as wide as its one line
-  function placePop(rect, bare){
-    pop.classList.toggle('bare', !!bare);
-    pop.hidden = false;
-    var w = pop.offsetWidth, h = pop.offsetHeight;
-    var left = rect.left, top = rect.bottom + 8;
-    if (top + h > innerHeight - 10) top = Math.max(10, rect.top - h - 8);
-    if (left + w > innerWidth - 10) left = innerWidth - w - 10;
-    pop.style.left = Math.round(Math.max(10, left)) + 'px';
-    pop.style.top = Math.round(top) + 'px';
-  }
-  // a highlight has no card to stay pinned beside, so it is lit only while its popover is open
-  function closePop(){
-    if (!pop) return;
-    pop.hidden = true;
-    pop.textContent = '';
-    main.querySelectorAll('mark.cmt-hl.bare.on').forEach(function(m){ m.classList.remove('on'); });
-  }
+  function draftText(){ return draft ? draft.box.querySelector('textarea') : null; }
 
-  function editor(c, cap, rect){
-    pop.textContent = '';
-    pop.appendChild(el('div', 'cmt-quote', (c || cap).quote));
-    var ta = document.createElement('textarea');
-    ta.placeholder = 'Add a comment';
+  // A comment is written where it will be read: in its note, or for one on
+  // removed text, in its entry. c is the comment edited, cap the words a new one
+  // is about. What is typed is never thrown away for a click somewhere else.
+  function write(c, cap){
+    dropIdle();
+    if (draft){
+      showDraft();
+      toast('Save or cancel the comment you are writing first.');
+      return;
+    }
+    var box = el('div', 'cmt-edit'), ta = document.createElement('textarea');
+    ta.placeholder = 'Comment';
+    ta.setAttribute('aria-label', 'Comment');
     ta.value = c ? c.body : '';
-    pop.appendChild(ta);
-    var row = el('div', 'cmt-row');
-    row.appendChild(el('span', 'cmt-spacer'));
-    var cancel = el('button', 'cmt-btn', 'Cancel');
-    var save = el('button', 'cmt-btn go', c ? 'Save' : 'Comment');
-    row.appendChild(cancel);
-    row.appendChild(save);
-    pop.appendChild(row);
-    placePop(rect);
-    ta.focus();
-    ta.setSelectionRange(ta.value.length, ta.value.length);
+    box.appendChild(ta);
+    var foot = el('div', 'cmt-foot');
+    foot.appendChild(el('span'));
+    var cancel = el('button', 'cmt-act', 'Cancel'), save = el('button', 'cmt-act go', 'Save');
+    cancel.type = save.type = 'button';
+    foot.appendChild(cancel);
+    foot.appendChild(save);
+    box.appendChild(foot);
+    draft = { n: c ? c.n : 'new', cap: c || cap, was: ta.value, box: box };
 
-    cancel.addEventListener('click', closePop);
-    // a save that fails leaves the popover open, with what was typed in it
+    cancel.addEventListener('click', endDraft);
+    // a save that fails leaves the note open, with what was typed in it
     save.addEventListener('click', function(){
       var text = ta.value.trim();
       if (!text) { ta.focus(); return; }
       save.disabled = true;
-      send(c ? { op: 'edit', n: c.n, body: text } : { op: 'add', comment: {
-        file: cap.file, where: cap.where, quote: cap.quote, prefix: cap.prefix, suffix: cap.suffix, body: text
-      } }).then(function(){
-        closePop();
-        hideAdd();
-        var s = window.getSelection();
-        if (s) s.removeAllRanges();
-      }, function(err){
+      var n = draft.n, at = draft.cap;
+      send(n !== 'new' ? { op: 'edit', n: n, body: text } : { op: 'add', comment: {
+        file: at.file, where: at.where, quote: at.quote, prefix: at.prefix, suffix: at.suffix, body: text
+      } }, function(reply){
+        draft = null;
+        onId = String(n === 'new' ? reply.n : n);
+      }).then(function(reply){ focusNote(n === 'new' ? reply.n : n); }, function(err){
         save.disabled = false;
         toast('Comment not saved: ' + (err && err.message || err));
       });
     });
+    ta.addEventListener('input', place);
     ta.addEventListener('keydown', function(e){
       if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) save.click();
     });
+
+    onId = null;
+    if (c){ mountDraft(true); setOn(null); }
+    else {
+      renderComments();
+      window.getSelection().removeAllRanges();
+    }
+    ta.focus({ preventScroll: true });
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+    box.scrollIntoView({ block: 'nearest' });
+    slide(true);
   }
 
-  function openEdit(c, rect){ editor(c, null, rect); }
-
-  function openRead(c, rect){
-    pop.textContent = '';
-    cmtParts(pop, c, function(){ return rect; });
-    placePop(rect);
+  // put the editor in the note it belongs to, whenever the notes are drawn again:
+  // the page can be updated under someone who is typing
+  function mountDraft(focus){
+    if (!draft) return;
+    var host = main.querySelector('.cmt-note[data-cmt="' + draft.n + '"],.cmt-gone-item[data-cmt="' + draft.n + '"]');
+    if (!host) return;
+    host.classList.add('writing');
+    host.appendChild(draft.box);
+    if (focus) draftText().focus({ preventScroll: true });
   }
 
-  // a highlight's popover is its foot alone: the passage is already lit beside it
-  function openMark(c, rect){
-    pop.textContent = '';
-    pop.appendChild(cmtFoot(c));
-    placePop(rect, true);
+  // as tall as its words, once it has the width it is read at
+  function growDraft(){
+    var ta = draftText();
+    if (!ta || !ta.offsetWidth) return;
+    ta.style.height = '';
+    ta.style.height = ta.scrollHeight + 2 + 'px';
   }
 
-  // nothing written to keep, so it is saved at once, with no popover
+  function endDraft(){
+    if (!draft) return;
+    var n = draft.n;
+    draft = null;
+    onId = n === 'new' ? null : String(n);
+    renderComments();
+    if (n !== 'new') focusNote(n); else slide(false);
+  }
+
+  // The one being written can be out of sight: on another document, in a section
+  // folded since, or under the folded line of those on removed text.
+  function showDraft(){
+    var home = docs.filter(function(d){ return d.file === draft.cap.file; })[0];
+    if (home && home.id !== current){
+      addEventListener('hashchange', showDraft, { once: true });
+      return go(home.id);
+    }
+    // its document is gone: it waits at the top of this one
+    if (!home){
+      draft.n = 'new';
+      draft.cap = Object.assign({}, draft.cap, { file: byId[current].file });
+      renderComments();
+    }
+    if (!draft.box.isConnected || draft.box.closest('.cmt-gone-list[hidden]')) renderComments();
+    var note = draft.box.closest('.cmt-note');
+    if (note && note._mark) unfoldTo(note._mark);
+    place();
+    draft.box.scrollIntoView({ block: 'center' });
+    slide(true);
+    draftText().focus({ preventScroll: true });
+  }
+  // nothing typed, nothing to keep
+  function dropIdle(){ if (draft && draftText().value.trim() === draft.was.trim() && !draft.box.querySelector('.go').disabled) endDraft(); }
+
+  // nothing written to keep, so it is saved at once
   function saveMark(cap){
     send({ op: 'add', comment: {
       kind: 'highlight', file: cap.file, where: cap.where, quote: cap.quote, prefix: cap.prefix, suffix: cap.suffix
@@ -1184,7 +1340,7 @@ export const APP_JS = String.raw`
   // one tap, unlike Delete: a highlight is quicker to make again than to confirm
   function unmark(c){
     if (!canSave()) return;
-    send({ op: 'remove', n: c.n }).then(closePop, function(err){
+    send({ op: 'remove', n: c.n }).catch(function(err){
       toast('Highlight not removed: ' + (err && err.message || err));
     });
   }
@@ -1193,7 +1349,7 @@ export const APP_JS = String.raw`
   function armDelete(btn, c){
     if (!canSave()) return;
     if (btn.dataset.armed){
-      send({ op: 'remove', n: c.n }).then(closePop, function(err){
+      send({ op: 'remove', n: c.n }).catch(function(err){
         toast('Comment not deleted: ' + (err && err.message || err));
       });
       return;
@@ -1213,20 +1369,18 @@ export const APP_JS = String.raw`
 
   if (CMT_ON){
     document.addEventListener('mouseup', function(e){
-      if (near(e, '#cmt-add') || near(e, '.cmt-pop') || near(e, '.cmt-layer')) return;
+      if (near(e, '#cmt-add') || near(e, '.cmt-layer,.cmt-fold')) return;
       setTimeout(function(){
         if (!cmtOn) return;
         var cap = capture();
         if (!cap){ hideAdd(); return; }
         pending = cap;
-        showAdd(cap.rect);
+        showAdd(cap);
       }, 0);
     });
 
     document.addEventListener('mousedown', function(e){
-      if (near(e, '#cmt-add') || near(e, '.cmt-pop')) return;
-      hideAdd();
-      closePop();
+      if (!near(e, '#cmt-add')) hideAdd();
     });
 
     addBtn.addEventListener('click', function(e){
@@ -1235,36 +1389,49 @@ export const APP_JS = String.raw`
       hideAdd();
       if (!canSave()) return;
       if (b.dataset.kind === 'highlight') saveMark(pending);
-      else editor(null, pending, pending.rect);
+      else write(null, pending);
     });
 
     document.addEventListener('mouseover', function(e){
-      var t = near(e, 'mark.cmt-hl') || near(e, '.cmt-card');
+      var t = near(e, 'mark.cmt-hl,.cmt-note');
       hot(t ? t.dataset.cmt : null);
     });
 
+    // A click on the words opens their comment, and does nothing else: not the fold
+    // of the heading they are in, and not their link where the comment is not on
+    // show - a second click follows that. Taken on the way down, before those.
     document.addEventListener('click', function(e){
       var m = near(e, 'mark.cmt-hl');
-      if (!m) return;
+      if (!m || m.dataset.cmt === 'new' || e.metaKey || e.ctrlKey || e.shiftKey) return;
       // the end of a drag that selected text is the selection's, not the mark's
-      var s = window.getSelection();
-      if (s && !s.isCollapsed) return;
-      var c = comments.filter(function(x){ return String(x.n) === m.dataset.cmt; })[0];
-      if (!c) return;
-      focusCmt(m.dataset.cmt, false);
-      if (isHighlight(c)){
-        // under the line clicked, not the whole passage, which may run for lines
-        var line = [].filter.call(m.getClientRects(), function(r){
-          return e.clientY >= r.top && e.clientY <= r.bottom;
-        })[0];
-        openMark(c, line || m.getBoundingClientRect());
-      } else if (layerEl().classList.contains('dots')) openRead(c, m.getBoundingClientRect());
+      if (!window.getSelection().isCollapsed) return;
+      var only = m.matches('.bare') || phone();
+      if (m.closest('a[href]') && (!only || onId === m.dataset.cmt)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      toggleOn(m.dataset.cmt);
+    }, true);
+    document.addEventListener('keydown', function(e){
+      if ((e.key !== 'Enter' && e.key !== ' ') || !e.target.matches || !e.target.matches('mark.cmt-hl')) return;
+      e.preventDefault();
+      toggleOn(e.target.dataset.cmt);
+    });
+
+    // and a click on the rest of the page closes it
+    document.addEventListener('click', function(e){
+      if (!e.target.isConnected || near(e, '.cmt-layer,.cmt-fold,#cmt-add')) return;
+      if (near(e, 'mark.cmt-hl') || !window.getSelection().isCollapsed) return;
+      dropIdle();
+      if (onId !== null) setOn(null);
+      slide(false);
     });
 
     document.addEventListener('keydown', function(e){
-      if (e.key !== 'Escape' || pop.hidden) return;
-      closePop();
-      hideAdd();
+      if (e.key !== 'Escape' || box.classList.contains('on')) return;
+      if (draft && draft.box.contains(e.target)) endDraft();
+      else if (!addBtn.hidden) hideAdd();
+      else if (onId !== null && e.target !== search) setOn(null);
+      else return;
       e.stopImmediatePropagation();
     }, true);
 
@@ -1272,9 +1439,9 @@ export const APP_JS = String.raw`
       cmtOn = !cmtOn;
       keep('cmt-off', cmtOn ? '' : '1');
       this.setAttribute('aria-checked', cmtOn);
-      closePop();
       hideAdd();
       renderComments();
+      drawGuide();    // the text has moved, and the margins' lines with it
     });
     document.getElementById('cmt-tog').setAttribute('aria-checked', cmtOn);
     // once live.mjs, further down the page, has given it app.saveComments
@@ -1370,6 +1537,10 @@ export const APP_JS = String.raw`
       // a rename is one document gone and one arrived: follow it
       var added = changed.filter(function(id){ return !old[id]; });
       var to = removed.length === 1 && added.length === 1 ? added[0] : docs[0].id;
+      // a comment being written goes with its document
+      if (draft && added.length === 1 && old[removed[0]] && draft.cap.file === old[removed[0]].file){
+        draft.cap = Object.assign({}, draft.cap, { file: byId[to].file });
+      }
       delete cache[current];
       current = null;
       history.replaceState(null, '', '#/' + to);
@@ -1388,12 +1559,13 @@ export const APP_JS = String.raw`
 
   function rebuildNav(){
     var top = nav.scrollTop, open = {};
-    nav.querySelectorAll('.item.open').forEach(function(n){ open[n.dataset.doc] = 1; });
+    nav.querySelectorAll('.item').forEach(function(n){ open[n.dataset.doc] = n.classList.contains('open'); });
     nav.textContent = '';
     buildNav();
     nav.querySelectorAll('.item').forEach(function(n){
       n.classList.toggle('active', n.dataset.doc === current);
-      n.classList.toggle('open', !!open[n.dataset.doc] || n.dataset.doc === current);
+      var was = open[n.dataset.doc];    // undefined: a document just added
+      n.classList.toggle('open', was === undefined ? n.dataset.doc === current : was);
     });
     if (search && search.value) search.dispatchEvent(new Event('input'));
     paintReviews();
@@ -1407,6 +1579,7 @@ export const APP_JS = String.raw`
     var to = bodyFor(d);
     var marks = changedBlocks(was, d, to);
     carryDiagrams(from, to);
+    var typing = isTyping();
 
     main.textContent = '';
     main.appendChild(to);
@@ -1415,7 +1588,7 @@ export const APP_JS = String.raw`
     document.title = d.title + ' — ' + CFG.title;
     restoreFolds(main);
     if (window.__diagrams) window.__diagrams.drawAll(main);
-    renderComments();
+    renderComments(typing);
     paintReviews();
     watch();
     keepPlace(at);
@@ -1596,10 +1769,7 @@ export const APP_JS = String.raw`
   var setOpen = false, borrowed = false, back = null, navTop = 0;
 
   function applyMargin(px){
-    var root = document.documentElement;
-    root.classList.toggle('fixed-margin', px != null);
-    if (px == null) root.style.removeProperty('--margin');
-    else root.style.setProperty('--margin', px + 'px');
+    document.documentElement.style.setProperty('--margin', (px == null ? CFG.marginAuto : px) + 'px');
     schedulePlace();
   }
 
@@ -1612,18 +1782,11 @@ export const APP_JS = String.raw`
     return { area: a.left, areaRight: a.right,
       left: r.left + (parseFloat(cs.paddingLeft) || 0), right: r.right - (parseFloat(cs.paddingRight) || 0) };
   }
-  // the room there is now, from the edge of the reading area to the text
-  function marginNow(){
-    var t = textEdges();
-    if (t) return Math.round(t.left - t.area);
-    var g = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gutter'));
-    return Math.max(MIN, Math.round(g) || 0);
-  }
   function clampPx(px){ return Math.max(MIN, Math.min(MAX, px)); }
 
   function showSettings(){
     var auto = settings.margin == null;
-    var px = auto ? marginNow() : settings.margin;
+    var px = auto ? CFG.marginAuto : settings.margin;
     var said = px + ' pixels' + (auto ? ', automatic' : '');
     setMarginIn.value = px;
     setRuler.style.setProperty('--p', (clampPx(px) - MIN) / (MAX - MIN));
@@ -1642,7 +1805,7 @@ export const APP_JS = String.raw`
     changed();
   }
 
-  var GAP = 4, SHORTEST = 32, ACROSS = '.head,.diagram,.table-wrap';
+  var GAP = 4, SHORTEST = 32, ACROSS = '.diagram,.table-wrap';
   var guideHover = false, onGuide = false, dragEdge = '', segs = [];
   var guideMeasure = guide.querySelector('b'), guideN = document.getElementById('mguide-n');
 
@@ -1668,11 +1831,14 @@ export const APP_JS = String.raw`
     guide.classList.toggle('hot', hot);
     var h = innerHeight, n = 0, lx = Math.round(t.left) - GAP - 1, rx = Math.round(t.right) + GAP;
     var left = openRuns(lx, h), right = openRuns(rx, h), run = longest(left);
+    // with the comments' margin beside it the text is not in the middle, and a
+    // drag of its right edge would throw the left one as far in: the left one drags
+    var even = Math.abs((t.areaRight - t.right) - (t.left - t.area)) < 4;
     [['l', lx, left, run], ['r', rx, right, longest(right)]].forEach(function(g){
       g[2].forEach(function(r){
         var i = segs[n++] || (segs[n - 1] = guide.insertBefore(document.createElement('i'), guideMeasure));
         i.setAttribute('data-edge', g[0]);
-        i.className = r === g[3] ? 'grip' : '';
+        i.className = g[0] === 'r' && !even ? 'still' : r === g[3] ? 'grip' : '';
         i.style.cssText = 'left:' + g[1] + 'px;top:' + r[0] + 'px;height:' + (r[1] - r[0]) + 'px';
       });
     });
@@ -1718,7 +1884,7 @@ export const APP_JS = String.raw`
   }
   addEventListener('pointerup', endDrag);
   addEventListener('pointercancel', endDrag);
-  addEventListener('resize', function(){ if (setOpen) showSettings(); });
+  addEventListener('resize', redrawGuide);
 
   /* The theme is the reader's own, like the comments switch: kept in this
      browser, never written to the project. The project's (CFG.theme) is what
@@ -1793,7 +1959,11 @@ export const APP_JS = String.raw`
     status('Saving…');
     saveTimer = setTimeout(save, 450);
   }
+  // closed or reloaded before that: what is waiting is sent on the way out
+  addEventListener('pagehide', function(){ if (saveTimer) save(); });
   function save(){
+    clearTimeout(saveTimer);
+    saveTimer = 0;
     var sent = JSON.stringify(settings);
     if (sent === saved) return idleStatus();
     status('Saving…');
@@ -1818,8 +1988,7 @@ export const APP_JS = String.raw`
     docsPage.hidden = toSettings;
     setBox.hidden = !toSettings;
     if (!toSettings) nav.scrollTop = navTop;
-    setBtn.setAttribute('aria-expanded', toSettings ? 'true' : 'false');
-    setBtn.title = toSettings ? 'Back to the documents  Esc' : 'Settings  ,';
+    setBtn.parentNode.hidden = toSettings;
   }
 
   function openSettings(){
@@ -1831,8 +2000,8 @@ export const APP_JS = String.raw`
       layout.classList.add('anim');
       setSide(false);
       schedulePlace();
-      // the margin is measured again once the sidebar has slid out (.28s)
-      setTimeout(showSettings, 320);
+      // the margins' lines are drawn again once the sidebar has slid out (.28s)
+      setTimeout(drawGuide, 320);
     }
     turnTo(true);
     showTheme();
@@ -1860,15 +2029,15 @@ export const APP_JS = String.raw`
     } else if (wasIn || document.activeElement === document.body) setBtn.focus();
   }
 
-  setBtn.addEventListener('click', function(){ if (setOpen) closeSettings(); else openSettings(); });
+  setBtn.addEventListener('click', openSettings);
   document.getElementById('settings-close').addEventListener('click', function(){ closeSettings(); });
   setMarginIn.addEventListener('input', function(){ settings.margin = Number(setMarginIn.value); changed(); });
   setMarginAuto.addEventListener('click', function(){
     settings.margin = settings.margin == null ? Number(setMarginIn.value) : null;
     changed();
   });
-  // Esc leaves the settings before the page's own Esc; an open comment
-  // popup's listener was added earlier and takes it first
+  // Esc leaves the settings before the page's own Esc; a comment being read or
+  // written has a listener added earlier, and takes it first
   document.addEventListener('keydown', function(e){
     if (e.key !== 'Escape' || !setOpen || box.classList.contains('on')) return;
     e.stopImmediatePropagation();
