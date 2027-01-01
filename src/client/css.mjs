@@ -879,9 +879,16 @@ export const CSS_CMT = `
   padding:0;border-radius:0;color:inherit;cursor:pointer;transition:background .12s}
 .cmt-hl.hot,.cmt-hl.on{background:color-mix(in srgb,var(--cmt-tint) 42%,transparent)}
 .cmt-hl.bare{--cmt-tint:var(--mark)}
+/* words just marked, and a comment being removed with its words (fadeOut() in motion.mjs) */
+.cmt-hl.fresh{animation:cmt-wash var(--fade) ease-out}
+@keyframes cmt-wash{from{background:transparent}}
+.going{opacity:0;pointer-events:none}
+.cmt-hl.going{opacity:1;background:transparent;transition-duration:var(--fade)}
 .cmt-layer{position:absolute;inset:0;pointer-events:none;z-index:2}
-.cmt-note{position:absolute;pointer-events:auto;font-size:13px;line-height:20px}
-.cmt-note[hidden],.cmt-note.bare:not(.on){display:none}
+.cmt-note{position:absolute;pointer-events:auto;font-size:13px;line-height:20px;
+  transition:opacity var(--fade),display var(--fade) allow-discrete}
+.cmt-note.going{pointer-events:none}
+.cmt-note[hidden],.cmt-note.bare:not(.on){display:none;opacity:0;pointer-events:none}
 /* a table or a block of code with a comment on it stays in the column, so the
    comment can sit level with its line */
 .table-wrap.has-cmt,.code-wrap.has-cmt{max-width:100%}
@@ -890,7 +897,7 @@ export const CSS_CMT = `
 .cmt-note{scroll-margin:72px 0 16px}
 .cmt-hl:focus-visible,.cmt-note>.cmt-text:focus-visible,.cmt-fold-head:focus-visible{outline:2px solid var(--accent-ring);outline-offset:3px;border-radius:2px}
 .cmt-foot{display:flex;flex-wrap:wrap;gap:0 12px;margin-top:4px;font-size:12px;color:var(--muted)}
-.cmt-note:not(.on)>.cmt-foot,.writing>.cmt-text,.writing>.cmt-foot{display:none}
+.cmt-note:not(.on,.bare)>.cmt-foot,.writing>.cmt-text,.writing>.cmt-foot{display:none}
 .cmt-foot>:first-child{flex:1 0 auto;white-space:nowrap}
 .bare>.cmt-foot{margin-top:0}
 .cmt-acts{display:flex;gap:12px}
@@ -914,7 +921,8 @@ export const CSS_CMT = `
 .cmt-fold-head:hover{color:var(--ink)}
 .cmt-fold-head svg{flex:none;width:12px;height:12px;margin-top:4px;transition:transform var(--move) var(--ease)}
 .cmt-fold-head[aria-expanded="true"] svg{transform:rotate(180deg)}
-.cmt-gone-item{display:grid;grid-template-columns:minmax(12px,max-content) minmax(0,1fr);column-gap:8px;margin-top:12px}
+.cmt-gone-item{display:grid;grid-template-columns:minmax(12px,max-content) minmax(0,1fr);column-gap:8px;margin-top:12px;
+  transition:opacity var(--fade)}
 .cmt-gone-item>*{grid-column:2}
 .cmt-gone-item>.cmt-num{grid-column:1;color:var(--accent);font-variant-numeric:tabular-nums}
 .cmt-gone-item>.cmt-text{color:var(--ink)}
@@ -923,15 +931,19 @@ export const CSS_CMT = `
 
 /* ---- comments: floating bits ---- */
 .cmt-add{position:fixed;z-index:9;display:flex;overflow:hidden;background:var(--surface-2);border:1px solid var(--line-2);
-  border-radius:var(--r);font-size:13px;line-height:20px;box-shadow:0 2px 8px rgb(var(--shadow) / calc(.35 * var(--shadow-k)))}
-.cmt-add[hidden]{display:none}
+  border-radius:var(--r);font-size:13px;line-height:20px;box-shadow:0 2px 8px rgb(var(--shadow) / calc(.35 * var(--shadow-k)));
+  transition:opacity var(--fade),translate var(--fade) var(--ease),display var(--fade) allow-discrete}
+.cmt-add[hidden]{display:none;opacity:0;pointer-events:none}
+@starting-style{.cmt-add{opacity:0;translate:0 4px}}
 .cmt-add button{padding:5px 12px;background:none;color:var(--ink);border:0;font:inherit;cursor:pointer}
 .cmt-add button+button{border-left:1px solid var(--line-2)}
 .cmt-add button:hover{background:var(--hover)}
 .cmt-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10;max-width:calc(100vw - 32px);padding:8px 12px;
   background:var(--surface-2);color:var(--ink);border:1px solid var(--line-2);border-radius:var(--r);font-size:13px;line-height:20px;
-  box-shadow:0 2px 8px rgb(var(--shadow) / calc(.35 * var(--shadow-k)))}
-.cmt-toast[hidden]{display:none}
+  box-shadow:0 2px 8px rgb(var(--shadow) / calc(.35 * var(--shadow-k)));
+  transition:opacity var(--fade),translate var(--fade) var(--ease),display var(--fade) allow-discrete}
+.cmt-toast[hidden]{display:none;opacity:0;translate:0 8px;pointer-events:none}
+@starting-style{.cmt-toast{opacity:0;translate:0 8px}}
 @media print{.cmt-layer,.cmt-fold,.cmt-add,.cmt-toast{display:none}}
 `;
 

@@ -250,6 +250,14 @@ export const APP_JS = String.raw`
     return true;
   }
 
+  // To a place in the document that is open. Near, the page scrolls there. Further
+  // off a scroll is only a blur, so it jumps, and the text fades in as another's does.
+  function goTo(n, block){
+    var far = Math.abs(n.getBoundingClientRect().top) > innerHeight * 2;
+    n.scrollIntoView({ behavior: far || motion.calm() ? 'auto' : 'smooth', block: block || 'start' });
+    if (far) motion.fadeIn(main.querySelector('.body-wrap'));
+  }
+
   // The section a link led to lights up (.is-lit) and fades. The ring is drawn
   // round everything in it that is on view, inside the reading area.
   var lit = null;
@@ -769,7 +777,7 @@ export const APP_JS = String.raw`
       cmtSaving--;
       comments = reply.comments;
       if (then) then(reply);
-      renderComments();
+      glideNotes(renderComments);
       return reply;
     }, function(err){
       cmtSaving--;
@@ -984,7 +992,9 @@ export const APP_JS = String.raw`
     // out of the project: the file may be half saved, or on another branch.
     // Those comments lead the margin, under one line that folds.
     if (lost.length) wrap.insertBefore(goneBox(lost), body);
-    found.forEach(function(f){ layer.appendChild(noteFor(f.c, f.marks[0])); });
+    // asked before any note is on the page: one hidden after that would fade out
+    var off = found.map(function(f){ return away(f.marks[0]); });
+    found.forEach(function(f, i){ layer.appendChild(noteFor(f.c, f.marks[0])).hidden = off[i]; });
     mountDraft(typing);
     setOn(onId);
   }
@@ -1067,11 +1077,13 @@ export const APP_JS = String.raw`
     box.appendChild(head);
     box.appendChild(list);
     head.addEventListener('click', function(){
+      var go = motion.from(list);
       goneOpen = !goneOpen;
       keep('cmt-gone-open', goneOpen ? '1' : '');
       head.setAttribute('aria-expanded', goneOpen);
       list.hidden = !goneOpen;
-      place();
+      glideNotes(place);
+      go();
     });
     return box;
   }
@@ -1102,9 +1114,15 @@ export const APP_JS = String.raw`
     var x = textR + gap, w = Math.min(NOTE_W, room - gap - EDGE);
     var set = function(n){ n.style.left = Math.round(x) + 'px'; n.style.width = Math.floor(w) + 'px'; };
 
-    notes.forEach(function(n){ n.hidden = away(n._mark); set(n); });
+    notes.forEach(function(n){
+      var gone = n.hidden && !n.getClientRects().length;     // and not still fading out
+      n.hidden = away(n._mark);
+      if (gone && !n.hidden) motion.fadeIn(n);
+      set(n);
+    });
     growDraft();
-    notes = notes.filter(function(n){ return n.offsetHeight; });
+    // one on its way out is still there to measure, but takes no room
+    notes = notes.filter(function(n){ return !n.hidden && !n.matches('.bare:not(.on)') && n.offsetHeight; });
 
     var lowest = 0;
     if (fold){
@@ -1113,6 +1131,9 @@ export const APP_JS = String.raw`
       var top = main.querySelector('.head h1').getBoundingClientRect().top - wr.top + 8;
       fold.style.top = Math.round(top) + 'px';
       lowest = top + fold.offsetHeight + NOTE_SPACE;
+      // while its list opens or closes, as tall as it will be
+      var folding = fold.querySelector('.is-folding');
+      if (folding) lowest += (goneOpen ? folding.scrollHeight : 0) - folding.offsetHeight;
     }
     var boxes = [].filter.call(body.querySelectorAll('.diagram,.table-wrap,.code-wrap,img'), function(b){ return !inShut(b); })
       .map(function(b){ return b.getBoundingClientRect(); })
@@ -1163,6 +1184,28 @@ export const APP_JS = String.raw`
     if (foot > wr.height) wrap.style.minHeight = Math.ceil(foot) + 'px';
   }
 
+  // What the reader does to one note moves the others. Around such a change each
+  // goes from where it was to its new place, and one that was not there fades in.
+  // They are known by number, since drawing the comments makes every note anew.
+  function glideNotes(change){
+    var id = current, was = {}, top = layerEl().getBoundingClientRect().top;
+    var each = function(run){
+      main.querySelectorAll('.cmt-note,.cmt-gone-item').forEach(function(n){ if (n.getClientRects().length) run(n); });
+    };
+    each(function(n){ was[n.dataset.cmt] = { top: n.getBoundingClientRect().top - top, on: n.matches('.on') }; });
+    change();
+    if (current !== id) return;
+    top = layerEl().getBoundingClientRect().top;
+    each(function(n){
+      // one just saved was there while it was written
+      var at = was[n.dataset.cmt] || (n.dataset.cmt === onId && was['new']);
+      if (at){
+        motion.glide(n, null, top + at.top);
+        if (n.matches('.on') && !at.on) motion.fadeIn(n.querySelector('.cmt-foot'));
+      } else if (n.matches('.cmt-note')) motion.fadeIn(n);
+    });
+  }
+
   function schedulePlace(){
     if (placeTick) return;
     placeTick = true;
@@ -1193,11 +1236,12 @@ export const APP_JS = String.raw`
     place();
   }
   function toggleOn(id){
-    dropIdle();
-    setOn(onId === id ? null : id);
-    var note = onId && layerEl().querySelector('.cmt-note.on');
-    if (note) note.scrollIntoView({ block: 'nearest' });
-    slide(!!note);
+    glideNotes(function(){
+      dropIdle();
+      setOn(onId === id ? null : id);
+      if (onId) goTo(layerEl().querySelector('.cmt-note.on'), 'nearest');
+    });
+    slide(!!onId);
   }
   // on a phone, to the comments' column or back to the text; elsewhere both are in view
   function slide(toNotes){
@@ -1219,6 +1263,10 @@ export const APP_JS = String.raw`
     hotId = id;
     main.querySelectorAll('mark.cmt-hl').forEach(function(m){ m.classList.toggle('hot', !!id && m.dataset.cmt === id); });
   }
+
+  function marksOf(n){ return [].slice.call(main.querySelectorAll('mark.cmt-hl[data-cmt="' + n + '"]')); }
+  // the wash of words just marked comes in, and nobody else's
+  function washIn(n){ marksOf(n).forEach(function(m){ m.classList.add('fresh'); }); }
 
   /* --- the bar over a selection, and writing --- */
 
@@ -1259,7 +1307,7 @@ export const APP_JS = String.raw`
     box.appendChild(foot);
     draft = { n: c ? c.n : 'new', cap: c || cap, was: ta.value, box: box };
 
-    cancel.addEventListener('click', endDraft);
+    cancel.addEventListener('click', cancelDraft);
     // a save that fails leaves the note open, with what was typed in it
     save.addEventListener('click', function(){
       var text = ta.value.trim();
@@ -1282,14 +1330,18 @@ export const APP_JS = String.raw`
     });
 
     onId = null;
-    if (c){ mountDraft(true); setOn(null); }
-    else {
-      renderComments();
-      window.getSelection().removeAllRanges();
-    }
-    ta.focus({ preventScroll: true });
-    ta.setSelectionRange(ta.value.length, ta.value.length);
-    box.scrollIntoView({ block: 'nearest' });
+    glideNotes(function(){
+      if (c){ mountDraft(true); setOn(null); }
+      else {
+        renderComments();
+        window.getSelection().removeAllRanges();
+      }
+      ta.focus({ preventScroll: true });
+      ta.setSelectionRange(ta.value.length, ta.value.length);
+      goTo(box, 'nearest');
+    });
+    // the note of a new one is new too, and has faded in with the box in it
+    if (c) motion.fadeIn(box); else washIn('new');
     slide(true);
   }
 
@@ -1317,8 +1369,14 @@ export const APP_JS = String.raw`
     var n = draft.n;
     draft = null;
     onId = n === 'new' ? null : String(n);
-    renderComments();
+    glideNotes(renderComments);
     if (n !== 'new') focusNote(n); else slide(false);
+  }
+  // given up: a new one fades out first, its words' wash with it
+  function cancelDraft(){
+    var d = draft, note = d.n === 'new' && d.box.closest('.cmt-note');
+    if (!note) return endDraft();
+    motion.fadeOut([note].concat(marksOf('new'))).then(function(){ if (draft === d) endDraft(); });
   }
 
   // The one being written can be out of sight: on another document, in a section
@@ -1339,7 +1397,7 @@ export const APP_JS = String.raw`
     var note = draft.box.closest('.cmt-note');
     if (note && note._mark) unfoldTo(note._mark);
     place();
-    draft.box.scrollIntoView({ block: 'center' });
+    goTo(draft.box, 'center');
     slide(true);
     draftText().focus({ preventScroll: true });
   }
@@ -1350,7 +1408,8 @@ export const APP_JS = String.raw`
   function saveMark(cap){
     send({ op: 'add', comment: {
       kind: 'highlight', file: cap.file, where: cap.where, quote: cap.quote, prefix: cap.prefix, suffix: cap.suffix
-    } }).then(function(){
+    } }).then(function(reply){
+      washIn(reply.n);
       var s = window.getSelection();
       if (s) s.removeAllRanges();
     }, function(err){
@@ -1358,23 +1417,23 @@ export const APP_JS = String.raw`
     });
   }
 
-  // one tap, unlike Delete: a highlight is quicker to make again than to confirm
-  function unmark(c){
-    if (!canSave()) return;
-    send({ op: 'remove', n: c.n }).catch(function(err){
-      toast('Highlight not removed: ' + (err && err.message || err));
+  // What is removed fades out before it goes, and comes back if it could not be
+  function takeOut(c, sorry){
+    var bits = [].slice.call(main.querySelectorAll('[data-cmt="' + c.n + '"]'));
+    if (bits.some(function(b){ return b.matches('.going'); })) return;
+    motion.fadeOut(bits).then(function(){ return send({ op: 'remove', n: c.n }); }).catch(function(err){
+      bits.forEach(function(b){ b.classList.remove('going'); });
+      toast(sorry + ': ' + (err && err.message || err));
     });
   }
+
+  // one tap, unlike Delete: a highlight is quicker to make again than to confirm
+  function unmark(c){ if (canSave()) takeOut(c, 'Highlight not removed'); }
 
   // two taps rather than a blocking confirm dialog
   function armDelete(btn, c){
     if (!canSave()) return;
-    if (btn.dataset.armed){
-      send({ op: 'remove', n: c.n }).catch(function(err){
-        toast('Comment not deleted: ' + (err && err.message || err));
-      });
-      return;
-    }
+    if (btn.dataset.armed) return takeOut(c, 'Comment not deleted');
     btn.dataset.armed = '1';
     btn.textContent = 'Sure?';
     setTimeout(function(){
@@ -1443,15 +1502,15 @@ export const APP_JS = String.raw`
       if (!e.target.isConnected || near(e, '.cmt-layer,.cmt-fold,#cmt-add')) return;
       if (near(e, 'mark.cmt-hl') || !window.getSelection().isCollapsed) return;
       dropIdle();
-      if (onId !== null) setOn(null);
+      if (onId !== null) glideNotes(function(){ setOn(null); });
       slide(false);
     });
 
     document.addEventListener('keydown', function(e){
       if (e.key !== 'Escape' || box.classList.contains('on')) return;
-      if (draft && draft.box.contains(e.target)) endDraft();
+      if (draft && draft.box.contains(e.target)) cancelDraft();
       else if (!addBtn.hidden) hideAdd();
-      else if (onId !== null && e.target !== search) setOn(null);
+      else if (onId !== null && e.target !== search) glideNotes(function(){ setOn(null); });
       else return;
       e.stopImmediatePropagation();
     }, true);

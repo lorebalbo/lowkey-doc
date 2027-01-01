@@ -86,12 +86,14 @@ export const MOTION_JS = String.raw`
     return new Promise(function(done){ setTimeout(done, calm() || document.hidden ? 0 : FADE); });
   }
 
-  // from where it was on the screen to where it is now; x null: only up or down
+  // From where it was on the screen to where it is now; x null: only up or down.
+  // Further than a third of the screen it would be seen flying, so it fades in.
   function glide(n, x, y){
     if (n._glide) n._glide.cancel();
     if (calm()) return;
     var r = n.getBoundingClientRect(), dx = x == null ? 0 : x - r.left, dy = y - r.top;
     if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    if (Math.abs(dy) > innerHeight / 3) return fadeIn(n);
     n._glide = n.animate({ transform: ['translate(' + dx + 'px,' + dy + 'px)', 'none'] }, { duration: MOVE, easing: EASE });
   }
 
