@@ -193,7 +193,7 @@ ok(/downloaded/.test(healed.notes.elk) && fs.readFileSync(path.join(vendor, 'elk
   'a cached file that is not the pinned one is fetched again');
 const fallback = pageFor(cfg, r.docs, { font: { css: '' }, elk: { tag: null },
   mermaid: { tag: { src: 'https://cdn.example/mermaid.min.js', integrity: 'sha384-abc' } } });
-ok(fallback.includes('src="https://cdn.example/mermaid.min.js" integrity="sha384-abc" crossorigin="anonymous"'),
+ok(fallback.includes('"vendor":[{"src":"https://cdn.example/mermaid.min.js","integrity":"sha384-abc"}]'),
   'a CDN fallback carries its hash, so the browser checks it');
 
 // incremental: a save renders again only what it changed

@@ -27,6 +27,8 @@ export function renderPage({ cfg, docs, reviews = {}, comments = [], was = {}, f
     margin: cfg.layout.margin,
     marginAuto: MARGIN_AUTO,
     theme: cfg.theme,
+    // mermaid and ELK, for diagrams.js to load when a diagram needs them
+    vendor: [mermaidTag, elkTag].filter(Boolean),
   };
   // The reader's own theme, if they picked one in the settings, replaces the
   // project's before anything is drawn, so the page never flashes the other.
@@ -45,10 +47,6 @@ export function renderPage({ cfg, docs, reviews = {}, comments = [], was = {}, f
     comments: cfg.comments === false ? [] : comments,
     was: cfg.reviews === false ? {} : was,
   }).replace(/</g, '\\u003c');
-
-  // a script from the CDN carries its pinned hash: the browser refuses any other bytes
-  const script = (tag) => !tag ? '' : '<script src="' + escAttr(tag.src) + '"' +
-    (tag.integrity ? ' integrity="' + escAttr(tag.integrity) + '" crossorigin="anonymous"' : '') + '><\/script>';
 
   const searchBox = cfg.search === false ? '' : `
     <div class="search">
@@ -167,8 +165,6 @@ ${commentBits}${cfg.comments === false && cfg.reviews === false ? '' : `
 
 <script id="doc-data" type="application/json">${data}</script>
 <script>window.__LOWKEY_DOC__=${JSON.stringify(runtime).replace(/</g, '\\u003c')};<\/script>
-${script(mermaidTag)}
-${script(elkTag)}
 <script>window.__newWords=${newWords};<\/script>
 <script>${MOTION_JS}<\/script>
 <script>${DIAGRAMS_JS}<\/script>

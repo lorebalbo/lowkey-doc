@@ -66,6 +66,39 @@
     return n;
   }
 
+  /* ---------------------------------------------------------- libraries
+     mermaid and ELK are five megabytes between them, and a page that reads
+     them before it does anything else shows no text until it has. So they are
+     asked for when the first diagram is about to be drawn, and a reader of a
+     document with no diagram in it never waits for them at all.
+
+     The font is waited for with them: text is measured on a canvas, and a
+     diagram measured before Figtree has loaded comes out loose. A library that
+     does not arrive is not an error here - each renderer says what it is
+     missing, as it did when the page itself could not load one. */
+
+  var libs = null;
+  function loadLibs(){
+    if (libs) return libs;
+    var waits = (CFG.vendor || []).map(function(tag){
+      return new Promise(function(done){
+        var s = document.createElement('script');
+        s.src = tag.src;
+        // a copy from the CDN carries its pinned hash: the browser refuses any other bytes
+        if (tag.integrity){ s.integrity = tag.integrity; s.crossOrigin = 'anonymous'; }
+        s.onload = s.onerror = done;
+        document.head.appendChild(s);
+      });
+    });
+    // a font that fails to load is not waited for: the diagram is drawn in the fallback
+    if (document.fonts && document.fonts.load) waits.push(document.fonts.load(fontString(13)).catch(function(){}));
+    // mermaid takes a while to start; the drawing is a task of its own after it,
+    // so the page can answer the reader in between
+    return (libs = Promise.all(waits).then(function(){
+      return new Promise(function(next){ setTimeout(next, 0); });
+    }));
+  }
+
   /* ------------------------------------------------------------ mermaid */
 
   // the theme the page is painted in now: "system" is whichever the computer asks for
@@ -129,8 +162,8 @@
 
   /* ------------------------------------------------------------ measuring
      Text is measured on a canvas using the page's own resolved font, so a box
-     is the size of the words in it. The set is measured again once the webfont
-     has actually loaded: Figtree and the fallback are not the same width, and a
+     is the size of the words in it. Nothing is measured before the webfont has
+     loaded (loadLibs): Figtree and the fallback are not the same width, and a
      diagram laid out against the wrong one comes out loose. */
 
   var cv = document.createElement('canvas').getContext('2d');
@@ -3048,22 +3081,26 @@
     var out = fig.querySelector('.diagram-out');
     if (out.firstChild) fig._shown = true;      // the drawing an edited one replaces
     var kind = cleanKind(code);
-    var done;
-    if (want === 'clean' && kind && canClean(kind)){
-      done = renderClean(fig, code, kind).catch(function(){
-        // Anything the clean renderer cannot do is mermaid's job, quietly.
-        fig.dataset.drawn = 'mermaid';
-        var note = fig.querySelector('.diagram-note');
-        if (note) note.remove();
-        return renderMermaid(fig, code);
-      });
-    } else {
+    var done = loadLibs().then(function(){
+      // the reader turned the page while the libraries were on their way: a
+      // diagram off the page has no width to be drawn for, so it waits for its return
+      if (!fig.isConnected){ fig.dataset.drawn = ''; return false; }
+      if (want === 'clean' && kind && canClean(kind)){
+        return renderClean(fig, code, kind).catch(function(){
+          // Anything the clean renderer cannot do is mermaid's job, quietly.
+          fig.dataset.drawn = 'mermaid';
+          var note = fig.querySelector('.diagram-note');
+          if (note) note.remove();
+          return renderMermaid(fig, code);
+        });
+      }
       var note = fig.querySelector('.diagram-note');
       if (note) note.remove();
-      done = renderMermaid(fig, code);
-    }
-    // the first drawing fades in; one made again, for a width or a font, is just there
-    return done.then(function(){
+      return renderMermaid(fig, code);
+    });
+    // the first drawing fades in; one made again, for a width, is just there
+    return done.then(function(drawn){
+      if (drawn === false) return;
       if (!fig._shown) window.__motion.fadeIn(out);
       fig._shown = true;
     });
@@ -3081,19 +3118,6 @@
     mermaidReady = false;
     [].slice.call(document.querySelectorAll('[data-diagram]')).forEach(function(f){
       if (f.dataset.drawn === 'mermaid'){ f.dataset.drawn = ''; draw(f, 'mermaid'); }
-    });
-  }
-
-  // First pass so nothing is blank, then one more once the webfont has landed
-  // and the measurements are the ones the reader will actually see.
-  var refit = false;
-  if (document.fonts && document.fonts.ready){
-    document.fonts.ready.then(function(){
-      if (refit) return;
-      refit = true;
-      [].slice.call(document.querySelectorAll('[data-diagram]')).forEach(function(f){
-        if (f.dataset.drawn === 'clean'){ f.dataset.drawn = ''; draw(f, 'clean'); }
-      });
     });
   }
 

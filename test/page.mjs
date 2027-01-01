@@ -13,7 +13,9 @@
 //          to the code did not change the page. Take both on one computer:
 //          the fonts and the browser decide where a line breaks.
 // --runs   load the page this many times, each in a browser started for it,
-//          and print when the text was there and when the diagrams were.
+//          and print when the text was on screen, when the first diagram was
+//          drawn, when the last was, and how long the page was too busy to
+//          answer the reader.
 // --doc    time this document instead of the first.
 //
 // Chrome is driven over its own debugging socket, so this needs nothing but
@@ -37,8 +39,7 @@ export async function browser() {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'lowkey-page-'));
   const proc = spawn(CHROME, [
     '--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile,
-    '--no-first-run', '--no-default-browser-check', '--window-size=1440,900',
-    '--allow-file-access-from-files', 'about:blank',
+    '--no-first-run', '--no-default-browser-check', '--window-size=1440,900', 'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe'] });
   const port = await new Promise((resolve, reject) => {
     let err = '';
@@ -89,16 +90,19 @@ export async function browser() {
   return { send, run, close, problems };
 }
 
-// In the page before any of its own scripts: note when the text arrived, when
-// the first diagram did, and every stretch the main thread was busy.
+// In the page before any of its own scripts: note when the text was on screen,
+// when the first diagram was in the page, and every stretch the main thread
+// was busy. Text in the page is not text on screen: the frame after it is.
 const PROBE = `(() => {
   const t = window.__probe = { text: null, diagram: null, busy: [] };
-  try {
-    new PerformanceObserver((l) => l.getEntries().forEach((e) => t.busy.push(Math.round(e.duration))))
-      .observe({ type: 'longtask', buffered: true });
-  } catch (e) {}
+  new PerformanceObserver((l) => l.getEntries().forEach((e) => t.busy.push(Math.round(e.duration))))
+    .observe({ type: 'longtask', buffered: true });
+  let seen = false;
   new MutationObserver(() => {
-    if (t.text === null && document.querySelector('#main .doc')) t.text = performance.now();
+    if (!seen && document.querySelector('#main .doc')) {
+      seen = true;
+      requestAnimationFrame(() => requestAnimationFrame(() => { t.text = performance.now(); }));
+    }
     if (t.diagram === null && document.querySelector('#main .diagram-out > *')) t.diagram = performance.now();
   }).observe(document, { childList: true, subtree: true });
 })()`;
