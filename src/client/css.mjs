@@ -219,10 +219,11 @@ a{color:inherit;text-decoration:none}
 .brand-name::before{content:"";display:inline-block;width:8px;height:8px;margin:0 12px 2px 0;
   border-radius:50%;background:var(--accent);vertical-align:middle}
 .icon-btn{width:28px;height:28px;flex:none;display:grid;place-items:center;padding:0;border:0;
-  border-radius:var(--r);background:none;color:var(--muted);cursor:pointer;transition:background .15s,color .15s}
+  border-radius:var(--r);background:none;color:var(--muted);cursor:pointer;transition:background .15s,color .15s,scale var(--quick)}
 .icon-btn:hover{background:var(--hover);color:var(--ink)}
 .icon-btn:focus-visible,.item:focus-visible,.sub:focus-visible,.foot-btn:focus-visible{outline:2px solid var(--accent-ring);outline-offset:-2px}
 .icon-btn svg{width:16px;height:16px}
+.icon-btn:active,.rv:active,.diagram-btn:active,.sec-tog:active,.lightbox-bar button:active{scale:.94}
 /* One button hides the sidebar and brings it back. It can't live in the
    sidebar - the sidebar's slide would carry it off - so it is fixed over it,
    on the title's row (.side-top's 14px down, 14px in from the edge). As the
@@ -233,17 +234,17 @@ a{color:inherit;text-decoration:none}
    (--ride-in) - both worked out for a --side near 280px.
    Away, it gets a face of its own, which comes in as it stops. */
 .side-btn{position:fixed;top:14px;left:12px;z-index:8;isolation:isolate;
-  transform:translateX(calc(var(--side) - 55px));
+  translate:calc(var(--side) - 55px);
   --ride-out:linear(0,.041 4.9%,.117 9.9%,.228 14.8%,.364 19.8%,.505 24.7%,.636 29.6%,.751 34.6%,.848 39.5%,.931 44.5%,1 49.4%,1);
   --ride-in:linear(0,0 15.9%,.238 24.3%,.453 32.7%,.621 41.1%,.746 49.5%,.838 58%,.904 66.4%,.949 74.8%,.979 83.2%,.995 91.6%,1)}
 .side-btn::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--bg);
   opacity:0;transition:background .15s}
-.collapsed .side-btn{transform:none}
+.collapsed .side-btn{translate:none}
 .collapsed .side-btn::before{opacity:1}
 .collapsed .side-btn:hover::before{background:var(--surface-2)}
 .collapsed .side-btn:hover{background:none}
-.anim .side-btn{transition:transform .28s var(--ride-in),background .15s,color .15s}
-.anim.collapsed .side-btn{transition:transform .28s var(--ride-out),background .15s,color .15s}
+.anim .side-btn{transition:translate .28s var(--ride-in),background .15s,color .15s,scale var(--quick)}
+.anim.collapsed .side-btn{transition:translate .28s var(--ride-out),background .15s,color .15s,scale var(--quick)}
 .anim .side-btn::before{transition:opacity .1s,background .15s}
 .anim.collapsed .side-btn::before{transition:opacity .14s ease .1s,background .15s}
 /* ...and the top bar's title keeps clear of it */
@@ -293,7 +294,7 @@ a{color:inherit;text-decoration:none}
 .sub-t{flex:1;min-width:0;overflow-wrap:anywhere}
 /* a reviewed document or section carries a green check in the sidebar. Its room is
    kept before it is there, so that marking one never moves its text to a new line */
-.rv-mark{opacity:0;flex:none;width:12px;height:12px;margin:4px 0 4px 8px;color:var(--ok)}
+.rv-mark{opacity:0;flex:none;width:12px;height:12px;margin:4px 0 4px 8px;color:var(--ok);transition:opacity .15s}
 .rv-mark svg{display:block;width:100%;height:100%}
 .is-reviewed>.rv-mark{opacity:1}
 
@@ -329,7 +330,7 @@ export const CSS_MAIN = `
 .docnav-btn{min-width:0;color:var(--muted)}
 .docnav-btn.next{grid-column:2;text-align:right}
 .docnav-label{display:block;font-size:12px;color:var(--faint)}
-.docnav-title{display:block;color:var(--ink);overflow-wrap:anywhere}
+.docnav-title{display:block;color:var(--ink);overflow-wrap:anywhere;transition:color var(--quick)}
 .docnav-btn:hover .docnav-title{color:var(--accent)}
 
 /* ---- sections ----
@@ -352,7 +353,7 @@ export const CSS_MAIN = `
 :is(h4,h5,h6)+.sec-body::before{margin-bottom:4px}
 
 .sec-head{position:relative;display:flex;align-items:baseline;gap:11px;cursor:pointer;
-  line-height:24px}
+  line-height:24px;transition:color var(--fade)}
 h1.sec-head,h2.sec-head{margin:0;font-size:18px;font-weight:var(--strong);letter-spacing:-.01em}
 /* under a chapter, a section steps down a size */
 .sec .sec>h2.sec-head,h3.sec-head{margin:0;font-size:15px;letter-spacing:0;font-weight:var(--strong)}
@@ -370,7 +371,7 @@ h4.sec-head,h5.sec-head,h6.sec-head{margin:0;font-size:15px;font-weight:var(--st
 .sec-head em{font-family:var(--serif);font-style:italic;font-weight:500;letter-spacing:-.005em;color:var(--accent)}
 .sec-tog{flex:none;width:18px;height:18px;padding:0;display:grid;place-items:center;
   border:0;border-radius:4px;background:none;color:var(--faint);
-  cursor:pointer;opacity:0;transition:opacity .15s,background .15s,color .15s}
+  cursor:pointer;opacity:0;transition:opacity .15s,background .15s,color .15s,scale var(--quick)}
 .sec-tog svg{width:12px;height:12px;transition:transform var(--move) var(--ease)}
 .sec-tog:hover{background:var(--hover);color:var(--ink)}
 .sec-head:hover .sec-tog,.sec.shut>.sec-head .sec-tog{opacity:1}
@@ -399,7 +400,7 @@ h4.sec-head,h5.sec-head,h6.sec-head{margin:0;font-size:15px;font-weight:var(--st
    a grey check until the reader marks it, then green. What it does, and when it
    was done, is in its tooltip. */
 .rv{flex:none;align-self:flex-start;margin:0 -4px 0 auto;display:grid;place-items:center;width:24px;height:24px;
-  padding:0;border:0;border-radius:var(--r);background:none;color:var(--faint);cursor:pointer;transition:color .15s,background .15s}
+  padding:0;border:0;border-radius:var(--r);background:none;color:var(--faint);cursor:pointer;transition:color .15s,background .15s,scale var(--quick)}
 .rv svg{width:16px;height:16px}
 .rv:hover{color:var(--ink);background:var(--hover)}
 .rv:focus-visible{outline:2px solid var(--ok-ring);outline-offset:1px}
@@ -638,7 +639,8 @@ export const CSS_BAR = `
 
 export const CSS_DIAGRAM = `
 .diagram{position:relative;margin:0 0 22px;padding:0 18px 22px;background:var(--surface);
-  border:1px solid var(--line);border-radius:var(--r);text-align:center;overflow-x:auto;max-width:100%}
+  border:1px solid var(--line);border-radius:var(--r);text-align:center;overflow-x:auto;max-width:100%;
+  transition:border-color var(--quick)}
 .diagram-src{display:none}
 .diagram svg{max-width:100%;height:auto}
 /* The header: what the diagram is, and what can be done with it. It spans the
@@ -655,7 +657,7 @@ export const CSS_DIAGRAM = `
 .diagram-bar{flex:none;display:flex;gap:2px}
 .diagram-btn{width:26px;height:26px;padding:0;display:grid;place-items:center;
   background:none;border:0;border-radius:var(--r);color:var(--faint);cursor:pointer;
-  transition:background .15s,color .15s,opacity var(--fade),visibility var(--fade)}
+  transition:background .15s,color .15s,scale var(--quick),opacity var(--fade),visibility var(--fade)}
 .diagram-btn svg{width:14px;height:14px}
 .diagram-btn[data-act=fold] svg{transition:transform var(--move) var(--ease)}
 .diagram-head:hover .diagram-btn[data-act=fold],.diagram-btn:hover{color:var(--ink)}
@@ -713,6 +715,7 @@ svg.dg text{font-family:var(--font);dominant-baseline:middle}
 
 /* hover states: two tiers, both fully lit - see .is-near below */
 .dg-el{transition:opacity .12s ease}
+.dg-el *{transition:fill var(--quick),stroke var(--quick),stroke-width var(--quick)}
 svg.dg.has-hot .dg-el{opacity:.14}
 svg.dg .dg-el.is-hot,svg.dg .dg-el.is-near{opacity:1}
 .dg-el.is-hot .dg-edge-line{stroke:var(--dg-hot);stroke-width:2}
@@ -921,12 +924,13 @@ export const CSS_CMT = `
 .cmt-foot>:first-child{flex:1 0 auto;white-space:nowrap}
 .bare>.cmt-foot{margin-top:0}
 .cmt-acts{display:flex;gap:12px}
-.cmt-act{padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.cmt-act{padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;transition:color var(--quick)}
 .cmt-act:hover,.cmt-act:focus-visible{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 /* writing one: the box stands off its text by as much as its padding, so the
    words stay on the line they will be on once saved */
 .cmt-edit textarea{display:block;width:calc(100% + 18px);min-height:54px;max-height:60vh;margin:-7px -9px 0;padding:6px 8px;
-  border:1px solid var(--line-2);border-radius:var(--r);background:var(--bg);color:var(--ink);font:inherit;resize:none;outline:none}
+  border:1px solid var(--line-2);border-radius:var(--r);background:var(--bg);color:var(--ink);font:inherit;resize:none;outline:none;
+  transition:border-color var(--quick)}
 .cmt-edit textarea:focus{border-color:var(--accent)}
 .cmt-edit textarea::placeholder{color:var(--faint);opacity:1}
 .cmt-edit .cmt-foot{display:flex;margin-top:8px}
@@ -955,7 +959,7 @@ export const CSS_CMT = `
   transition:opacity var(--fade),translate var(--fade) var(--ease),display var(--fade) allow-discrete}
 .cmt-add[hidden]{display:none;opacity:0;pointer-events:none}
 @starting-style{.cmt-add{opacity:0;translate:0 4px}}
-.cmt-add button{padding:5px 12px;background:none;color:var(--ink);border:0;font:inherit;cursor:pointer}
+.cmt-add button{padding:5px 12px;background:none;color:var(--ink);border:0;font:inherit;cursor:pointer;transition:background var(--quick)}
 .cmt-add button+button{border-left:1px solid var(--line-2)}
 .cmt-add button:hover{background:var(--hover)}
 .cmt-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10;max-width:calc(100vw - 32px);padding:8px 12px;
