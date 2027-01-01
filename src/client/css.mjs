@@ -322,13 +322,18 @@ export const CSS_MAIN = `
 .doc>.sec{margin-top:48px}
 .sec .sec .sec{margin-top:24px}
 .sec.shut>.sec-body{display:none}
+/* The gap under a heading is the body's, so that it folds away with the words. It
+   is a margin on an empty table because that meets the margin of what comes first,
+   a list or a section, as the heading's own would, and keeps both inside the body. */
+.sec-body::before{content:"";display:table;margin-bottom:8px}
+:is(h4,h5,h6)+.sec-body::before{margin-bottom:4px}
 
 .sec-head{position:relative;display:flex;align-items:baseline;gap:11px;cursor:pointer;
   line-height:24px}
-h1.sec-head,h2.sec-head{margin:0 0 8px;font-size:18px;font-weight:var(--strong);letter-spacing:-.01em}
+h1.sec-head,h2.sec-head{margin:0;font-size:18px;font-weight:var(--strong);letter-spacing:-.01em}
 /* under a chapter, a section steps down a size */
-.sec .sec>h2.sec-head,h3.sec-head{margin:0 0 8px;font-size:15px;letter-spacing:0;font-weight:var(--strong)}
-h4.sec-head,h5.sec-head,h6.sec-head{margin:0 0 4px;font-size:15px;font-weight:var(--strong);color:var(--muted)}
+.sec .sec>h2.sec-head,h3.sec-head{margin:0;font-size:15px;letter-spacing:0;font-weight:var(--strong)}
+h4.sec-head,h5.sec-head,h6.sec-head{margin:0;font-size:15px;font-weight:var(--strong);color:var(--muted)}
 /* The fold arrow and the number sit out in the margin, so a heading starts on
    the same left edge as the prose under it. The cluster is anchored by its
    right edge and grows leftwards, so the number never moves when the arrow
@@ -346,7 +351,7 @@ h4.sec-head,h5.sec-head,h6.sec-head{margin:0 0 4px;font-size:15px;font-weight:va
 .sec-tog svg{width:12px;height:12px;transition:transform .18s ease}
 .sec-tog:hover{background:var(--hover);color:var(--ink)}
 .sec-head:hover .sec-tog,.sec.shut>.sec-head .sec-tog{opacity:1}
-.sec.shut>.sec-head{margin-bottom:0;color:var(--muted)}
+.sec.shut>.sec-head{color:var(--muted)}
 .sec.shut>.sec-head .sec-num{color:var(--muted)}
 .sec.shut>.sec-head .sec-tog svg{transform:rotate(-90deg)}
 .h-anchor{flex:none;font-size:13px;font-weight:400;color:var(--faint);
