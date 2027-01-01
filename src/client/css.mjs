@@ -13,9 +13,9 @@ const DARK = `
      the palette's warm amber, so it never passes for a comment */
   --accent:#86a9d4; --ok:#86b99a; --bad:#d39090; --mark:#e3b95a;
   /* a filled button is the ink with the page's colour on it */
-  --on-ink:#1c1d20; --ink-hover:#c4c1ba;
-  --code-bg:rgb(var(--wash) / .06); --code-bg-on-white:rgb(var(--wash) / .07); --code-bg-table:rgb(var(--wash) / .06);
-  --code-ring:rgb(var(--wash) / .1); --code-ink:#bccbdc; --code-var:#d2b47c; --code-text:#cdcac3;
+  --on-ink:#1c1d20;
+  --code-bg:rgb(var(--wash) / .06); --code-bg-on-white:rgb(var(--wash) / .07);
+  --code-ink:#bccbdc; --code-var:#d2b47c; --code-text:#cdcac3;
   --scroll:rgb(var(--wash) / .13); --scroll-on:rgb(var(--wash) / .24);
   --tip-bg:#2c2d31;
   /* HTTP verbs, and the colours code is highlighted in */
@@ -42,9 +42,9 @@ const LIGHT = `
   --wash:70 55 30; --line:rgb(var(--wash) / .12); --line-2:rgb(var(--wash) / .2);
   --shadow:70 55 30; --shadow-k:.28;
   --accent:#3a6797; --ok:#357353; --bad:#a34444; --mark:#bf8f1f;
-  --on-ink:#f6f4ee; --ink-hover:#4a4741;
-  --code-bg:rgb(var(--wash) / .06); --code-bg-on-white:rgb(var(--wash) / .06); --code-bg-table:rgb(var(--wash) / .055);
-  --code-ring:rgb(var(--wash) / .11); --code-ink:#3b4d6e; --code-var:#87601c; --code-text:#36342f;
+  --on-ink:#f6f4ee;
+  --code-bg:rgb(var(--wash) / .06); --code-bg-on-white:rgb(var(--wash) / .06);
+  --code-ink:#3b4d6e; --code-var:#87601c; --code-text:#36342f;
   --scroll:rgb(var(--wash) / .18); --scroll-on:rgb(var(--wash) / .3);
   --tip-bg:#fbfaf6;
   --v-get:#2f5f93; --v-post:#2f6f4c; --v-put:#8a5a16; --v-patch:#644aa0; --v-delete:#9c3a3a; --v-other:#625e56;
@@ -70,7 +70,6 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
      sets its accent once and every wash and ring of it follows. */
   --accent-soft:color-mix(in srgb,var(--accent) 13%,transparent);
   --accent-ring:color-mix(in srgb,var(--accent) 38%,transparent);
-  --ok-soft:color-mix(in srgb,var(--ok) 13%,transparent);
   --ok-ring:color-mix(in srgb,var(--ok) 38%,transparent);
   --hover:rgb(var(--wash) / .05);
   --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
@@ -145,7 +144,7 @@ ${LIGHT}
   --v-get:#2f5f93; --v-post:#2f6f4c; --v-put:#8a5a16; --v-patch:#644aa0; --v-delete:#9c3a3a; --v-other:#5f6674;
   --hl-key:#2f5f93; --hl-str:#3a6e4c; --hl-num:#8a5a16; --hl-lit:#644aa0; --hl-kw:#2f5f93;
   --hl-type:#2a6b72; --hl-fn:#644aa0; --hl-var:#94416a; --hl-com:#8a91a0;
-  --code-bg:#f5f6f9; --code-bg-on-white:#f5f6f9; --code-bg-table:#f1f3f8; --code-ring:rgba(20,26,38,.1);
+  --code-bg:#f5f6f9; --code-bg-on-white:#f5f6f9;
   --code-ink:#3a3d78; --code-var:#7a5a1e; --code-text:#2a3040;
   --dg-node:#fff; --dg-node-line:#c3c9d4; --dg-edge:#8a91a0; --dg-edge-text:#5f6674;
   --dg-group:#f7f8fa; --dg-group-line:#dfe3ea; --dg-tie:#c3c9d4; --dg-life:#d3d8e0; --dg-text-2:#3a4150;
