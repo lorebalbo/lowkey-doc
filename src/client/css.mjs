@@ -97,6 +97,12 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
   --dg-hot:var(--accent);
 }
 
+/* Registered as lengths so that they can ease: the sidebar's room and the two
+   margins. Everything worked out from one of them then moves with it. */
+@property --rail{syntax:"<length>";inherits:true;initial-value:0px}
+@property --margin{syntax:"<length>";inherits:true;initial-value:0px}
+@property --beside{syntax:"<length>";inherits:true;initial-value:0px}
+
 /* A box being opened or closed (from() in motion.mjs): on the page until it has
    closed, and cut off at the height it has got to */
 .is-folding{display:block!important;overflow:hidden!important}
@@ -127,6 +133,8 @@ ${LIGHT}
 @media (prefers-color-scheme:light){:root[data-theme=system]{
 ${LIGHT}
 }}
+/* one theme fades into the other (swap() in motion.mjs) */
+::view-transition-old(root),::view-transition-new(root){animation-duration:var(--fade)}
 /* Paper is white: printing goes back to ink on white rather than spend a
    cartridge on a dark page, or lose the text when backgrounds are dropped.
    :root[data-theme] so it outranks either theme. */
@@ -173,7 +181,11 @@ a{color:inherit;text-decoration:none}
    sidebar moves left by as much, so nothing in it squeezes on the way out.
    Only a toggle the reader makes is animated (.anim), never the state a page
    opens in. */
-.layout.anim{transition:grid-template-columns .28s ease}
+.layout.anim{transition:--rail .28s ease}
+/* a switch in the settings that changes the margins moves the text, for as long as
+   this class is on the root; dragging one does not (settle() in app.mjs) */
+:root.settling{transition:--margin var(--move) var(--ease)}
+.settling .layout{transition:--beside var(--move) var(--ease),--rail .28s ease}
 
 /* ---- scrollbars ----
    Chrome and Safari take the ::-webkit rules. Firefox only understands the two
@@ -924,8 +936,8 @@ export const CSS_CMT = `
    it lists them as endnotes, the quote struck through. The list holds the gap
    above its first one (flow-root), so that it opens with it */
 .cmt-gone-list:not([hidden]){display:flow-root}
-.cmt-fold{position:absolute;z-index:2;font-size:13px;line-height:20px;color:var(--muted)}
-.cmt-fold-head{display:flex;align-items:flex-start;gap:6px;padding:0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.cmt-fold{position:absolute;z-index:2;font-size:13px;line-height:20px;color:var(--muted);transition:opacity var(--fade)}
+.cmt-fold-head{display:flex;align-items:flex-start;gap:6px;padding:0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:color var(--quick)}
 .cmt-fold-head:hover{color:var(--ink)}
 .cmt-fold-head svg{flex:none;width:12px;height:12px;margin-top:4px;transition:transform var(--move) var(--ease)}
 .cmt-fold-head[aria-expanded="true"] svg{transform:rotate(180deg)}
@@ -965,7 +977,7 @@ export const CSS_SETTINGS = `
 .side.paging .side-docs{animation:page-back .22s var(--ease)}
 @keyframes page-next{from{opacity:0;transform:translateX(18px)}}
 @keyframes page-back{from{opacity:0;transform:translateX(-18px)}}
-@media (prefers-reduced-motion:reduce){.side.paging .side-page{animation:none}}
+.side.paging .side-foot{animation:dg-fade-in var(--fade) ease-out}
 
 .set-back{display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:6px 8px 6px 4px;border:0;border-radius:var(--r);
   background:none;color:var(--muted);font:inherit;text-align:left;cursor:pointer;transition:color .15s,background .15s}
@@ -976,12 +988,12 @@ export const CSS_SETTINGS = `
 .set-group{margin-top:20px}
 .set-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 8px 4px;
   font:inherit;font-size:12px;color:var(--quiet)}
-.set-where{font-size:12px;white-space:nowrap}
+.set-where{font-size:12px;white-space:nowrap;transition:color var(--fade)}
 .set-where.ok{color:var(--ok)}
 .set-where.bad{color:var(--bad)}
 .set-where code{font-family:var(--mono);font-size:12px}
 .set-retry{margin:-6px -8px -6px 2px;padding:6px 8px;border:0;border-radius:var(--r);background:none;
-  color:var(--ink);font:inherit;font-weight:var(--strong);cursor:pointer}
+  color:var(--ink);font:inherit;font-weight:var(--strong);cursor:pointer;transition:background var(--quick)}
 .set-retry:hover{background:var(--hover)}
 .set-retry:focus-visible{outline:2px solid var(--accent-ring);outline-offset:-2px}
 
@@ -1016,7 +1028,7 @@ export const CSS_SETTINGS = `
 .set-own+.set-own{margin-top:0}
 .set-own .set-aside{margin-left:auto}
 
-.set-px{margin-left:auto;font-weight:400;color:var(--ink);font-variant-numeric:tabular-nums}
+.set-px{margin-left:auto;font-weight:400;color:var(--ink);font-variant-numeric:tabular-nums;transition:color var(--quick)}
 .set-px.auto{color:var(--muted)}
 .set-ruler{--p:0;position:relative;height:28px;margin:4px 8px 4px}
 .set-ruler svg{position:absolute;left:0;top:0;width:100%;height:20px;overflow:visible;
@@ -1033,7 +1045,7 @@ export const CSS_SETTINGS = `
 .set-ruler input::-webkit-slider-runnable-track{height:28px;background:none}
 .set-ruler input::-moz-range-track{height:28px;background:none}
 .set-ruler input::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:14px;height:14px;margin-top:7px;
-  border-radius:50%;background:var(--bg);border:1.5px solid var(--muted);transition:border-color .15s,box-shadow .15s}
+  border-radius:50%;background:var(--bg);border:1.5px solid var(--muted);transition:border-color .15s,background .15s,box-shadow .15s}
 .set-ruler input::-moz-range-thumb{box-sizing:border-box;width:14px;height:14px;border-radius:50%;
   background:var(--bg);border:1.5px solid var(--muted)}
 .set-ruler input:hover::-webkit-slider-thumb{border-color:var(--ink)}
@@ -1050,25 +1062,45 @@ export const CSS_SETTINGS = `
   .set-rail::before{top:20px;bottom:20px}
   .set-back,.foot-btn{min-height:40px}
 }
-.set-note{margin:8px 8px 0;font-size:12px;color:var(--muted)}
+.set-note{margin:8px 8px 0;font-size:12px;color:var(--muted);transition:opacity var(--fade)}
+@starting-style{.set-note{opacity:0}}
 .set-note.bad{color:var(--bad)}
 .set-note code{font-family:var(--mono);font-size:12px;color:var(--ink);white-space:nowrap}
 
-.mguide{position:fixed;inset:0;z-index:5;pointer-events:none;--mg:color-mix(in srgb,var(--accent) 34%,transparent)}
-.mguide[hidden]{display:none}
+.mguide{position:fixed;inset:0;z-index:5;pointer-events:none;--mg:color-mix(in srgb,var(--accent) 34%,transparent);
+  transition:opacity var(--fade),display var(--fade) allow-discrete}
+.mguide[hidden]{display:none;opacity:0}
+.mguide[hidden] i{pointer-events:none}
+@starting-style{.mguide{opacity:0}}
 .mguide.hot{--mg:color-mix(in srgb,var(--accent) 75%,transparent)}
-.mguide i{position:absolute;width:1px;border-left:1px dashed var(--mg);pointer-events:auto;cursor:ew-resize}
+.mguide i{position:absolute;width:1px;border-left:1px dashed var(--mg);pointer-events:auto;cursor:ew-resize;
+  transition:border-color var(--quick)}
 .mguide i.still{pointer-events:none}
 .mguide i::before{content:"";position:absolute;top:0;bottom:0;left:-6px;width:11px}
 .mguide i.grip::after{content:"";position:absolute;top:50%;left:-5px;width:5px;height:22px;margin-top:-11px;
   border-radius:3px;background:color-mix(in srgb,var(--accent) 60%,var(--bg))}
 .mguide i.grip[data-edge=r]::after{left:-1px}
-.mguide b{position:absolute;display:none;height:0;border-top:1px solid var(--mg);justify-content:center}
-.mguide.hot b{display:flex}
+.mguide b{position:absolute;display:flex;height:0;border-top:1px solid var(--mg);justify-content:center;
+  opacity:0;transition:opacity var(--quick),border-color var(--quick)}
+.mguide.hot b{opacity:1}
 .mguide span{margin-top:-10px;padding:0 5px;background:var(--bg);color:var(--accent);
   font-size:12px;line-height:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
 :root.mg-drag,:root.mg-drag *{cursor:ew-resize!important;user-select:none!important}
 @media print{.side-set,.mguide{display:none}}
 `;
 
-export const allCss = () => CSS + CSS_MAIN + CSS_BAR + CSS_DIAGRAM + CSS_LIGHTBOX + CSS_CMT + CSS_SETTINGS;
+/* For a reader who asked their computer for less motion, last so that it wins:
+   fades and colours stay, and nothing travels, turns or changes its size. */
+export const CSS_CALM = `
+@media (prefers-reduced-motion:reduce){
+  :root{--move:0s}
+  .layout.anim,.settling .layout,.anim .side,.anim.collapsed .side,.anim:not(.collapsed) .main,
+  .topbar,.collapsed .topbar.show{transition:none}
+  .anim .side-btn,.anim.collapsed .side-btn{transition:background .15s,color .15s}
+  .cmt-add,.cmt-toast{translate:none!important}
+  .lightbox-stage,:active{scale:none!important}
+  .side.paging .side-page{animation-name:dg-fade-in}
+}
+`;
+
+export const allCss = () => CSS + CSS_MAIN + CSS_BAR + CSS_DIAGRAM + CSS_LIGHTBOX + CSS_CMT + CSS_SETTINGS + CSS_CALM;

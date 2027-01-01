@@ -632,6 +632,7 @@ export const APP_JS = String.raw`
   function setSide(on){
     layout.classList.toggle('collapsed', on);
     sideBtn.title = (on ? 'Show' : 'Hide') + ' sidebar  [';
+    follow();
   }
   function toggleSide(){
     layout.classList.add('anim');    // slid when the reader asks, never on load
@@ -1529,8 +1530,16 @@ export const APP_JS = String.raw`
       keep('cmt-off', cmtOn ? '' : '1');
       this.setAttribute('aria-checked', cmtOn);
       hideAdd();
-      renderComments();
-      drawGuide();    // the text has moved, and the margins' lines with it
+      settle(function(){
+        var bits = '.cmt-note,.cmt-fold,mark.cmt-hl';
+        if (cmtOn){
+          renderComments();
+          main.querySelectorAll(bits).forEach(function(n){ if (n.matches('mark')) n.classList.add('fresh'); else motion.fadeIn(n); });
+        } else {
+          layout.classList.add('no-notes');
+          motion.fadeOut([].slice.call(main.querySelectorAll(bits))).then(renderComments);
+        }
+      });
     });
     document.getElementById('cmt-tog').setAttribute('aria-checked', cmtOn);
     // once live.mjs, further down the page, has given it app.saveComments
@@ -1859,7 +1868,7 @@ export const APP_JS = String.raw`
   var setOpen = false, borrowed = false, back = null, navTop = 0;
 
   function applyMargin(px){
-    document.documentElement.style.setProperty('--margin', (px == null ? CFG.marginAuto : px) + 'px');
+    root.style.setProperty('--margin', (px == null ? CFG.marginAuto : px) + 'px');
     schedulePlace();
   }
 
@@ -1890,6 +1899,7 @@ export const APP_JS = String.raw`
   }
 
   function setMargin(px){
+    root.classList.remove('settling');      // a drag keeps up with the pointer
     if (px === settings.margin) return showSettings();
     settings.margin = px;
     changed();
@@ -1913,8 +1923,9 @@ export const APP_JS = String.raw`
   }
   function longest(runs){ return runs.reduce(function(a, b){ return b[1] - b[0] > a[1] - a[0] ? b : a; }, [0, 0]); }
   function drawGuide(){
-    var t = setOpen && textEdges();
-    guide.hidden = !t;
+    // closed, they still go with the text while they fade out
+    var t = (setOpen || guide.getClientRects().length) && textEdges();
+    guide.hidden = !setOpen || !t;
     if (!t) return;
     var a = document.activeElement;
     var hot = guideHover || onGuide || !!dragEdge || (setMargins.contains(a) && a.matches(':focus-visible'));
@@ -1942,6 +1953,20 @@ export const APP_JS = String.raw`
     if (!setOpen || guideFrame) return;
     guideFrame = requestAnimationFrame(function(){ guideFrame = 0; drawGuide(); });
   }
+  // on every frame, for as long as the sidebar or the margins are moving the text
+  var root = document.documentElement, following = 0;
+  function follow(){
+    cancelAnimationFrame(following);
+    drawGuide();
+    if (!motion.calm() && layout.getAnimations().concat(root.getAnimations()).length) following = requestAnimationFrame(follow);
+    else root.classList.remove('settling');
+  }
+  // a switch that changes the margins: the text moves to its new ones
+  function settle(change){
+    if (!motion.calm()) root.classList.add('settling');
+    change();
+    follow();
+  }
   addEventListener('scroll', redrawGuide, { passive: true });
   bar.addEventListener('transitionend', redrawGuide);
   setMargins.addEventListener('pointerenter', function(){ guideHover = true; drawGuide(); });
@@ -1955,7 +1980,7 @@ export const APP_JS = String.raw`
     if (!edge || e.button !== 0) return;
     e.preventDefault();
     dragEdge = edge;
-    document.documentElement.classList.add('mg-drag');
+    root.classList.add('mg-drag');
     drawGuide();
   });
   addEventListener('pointermove', function(e){
@@ -1969,7 +1994,7 @@ export const APP_JS = String.raw`
   function endDrag(){
     if (!dragEdge) return;
     dragEdge = '';
-    document.documentElement.classList.remove('mg-drag');
+    root.classList.remove('mg-drag');
     drawGuide();
   }
   addEventListener('pointerup', endDrag);
@@ -1998,9 +2023,11 @@ export const APP_JS = String.raw`
     setThemeVal.textContent = (lightOs && lightOs.matches ? 'light' : 'dark') + ' now';
   }
   function applyTheme(){
-    document.documentElement.setAttribute('data-theme', themeChosen());
-    showTheme();
-    if (window.__diagrams && window.__diagrams.retheme) window.__diagrams.retheme();
+    motion.swap(function(){
+      root.setAttribute('data-theme', themeChosen());
+      showTheme();
+      if (window.__diagrams && window.__diagrams.retheme) window.__diagrams.retheme();
+    });
   }
   function pickTheme(t){ keep('theme', t); applyTheme(); }
 
@@ -2090,8 +2117,6 @@ export const APP_JS = String.raw`
       layout.classList.add('anim');
       setSide(false);
       schedulePlace();
-      // the margins' lines are drawn again once the sidebar has slid out (.28s)
-      setTimeout(drawGuide, 320);
     }
     turnTo(true);
     showTheme();
@@ -2121,10 +2146,10 @@ export const APP_JS = String.raw`
 
   setBtn.addEventListener('click', openSettings);
   document.getElementById('settings-close').addEventListener('click', function(){ closeSettings(); });
-  setMarginIn.addEventListener('input', function(){ settings.margin = Number(setMarginIn.value); changed(); });
+  setMarginIn.addEventListener('input', function(){ setMargin(Number(setMarginIn.value)); });
   setMarginAuto.addEventListener('click', function(){
     settings.margin = settings.margin == null ? Number(setMarginIn.value) : null;
-    changed();
+    settle(changed);
   });
   // Esc leaves the settings before the page's own Esc; a comment being read or
   // written has a listener added earlier, and takes it first

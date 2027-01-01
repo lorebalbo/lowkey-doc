@@ -97,11 +97,25 @@ export const MOTION_JS = String.raw`
     n._glide = n.animate({ transform: ['translate(' + dx + 'px,' + dy + 'px)', 'none'] }, moving());
   }
 
-  // the whole page at once, from how it looks to how the change leaves it
+  // The whole page at once, from how it looks to how the change leaves it. Until it
+  // is over the browser gives every click to the root, whatever is under the pointer:
+  // one made by then ends it, and is sent on to what it was meant for.
   function swap(change){
     if (calm() || document.hidden || !document.startViewTransition) return change();
-    var t = document.startViewTransition(change), skipped = function(){};
-    [t.ready, t.finished, t.updateCallbackDone].forEach(function(p){ p.catch(skipped); });
+    var t = document.startViewTransition(change);
+    var pass = function(e){
+      if (e.target !== root) return;
+      e.stopPropagation();
+      t.skipTransition();
+      t.finished.then(function(){
+        var n = document.elementFromPoint(e.clientX, e.clientY);
+        if (n) n.dispatchEvent(new MouseEvent('click', e));
+      });
+    };
+    var over = function(){ removeEventListener('click', pass, true); };
+    addEventListener('click', pass, true);
+    t.finished.then(over, over);
+    [t.ready, t.updateCallbackDone].forEach(function(p){ p.catch(function(){}); });    // skipped
   }
 
   window.__motion = { calm: calm, from: from, fadeIn: fadeIn, fadeOut: fadeOut, glide: glide, swap: swap };
