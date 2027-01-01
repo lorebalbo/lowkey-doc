@@ -169,7 +169,7 @@ comment.
   asks to resolve or delete the comment, or to remove the highlight: delete that one record from
   `"comments"` and change nothing else, `"next"` included, since it keeps a deleted comment's
   number from being handed out again. With `lowkey-doc --watch` running, the open page drops the
-  card or the highlight.
+  comment or the highlight.
 - The rules above about reviewed sections still apply to the words you change.
 
 ## Filing
