@@ -624,15 +624,25 @@ mark{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--ink
    the blur, anything short of opaque lets the text scrolling under it show.
    It is there only while the sidebar is not: with the sidebar open, the lit
    document in it already says where you are. It is 56px tall so the title
-   centred in it sits on the line of the corner button beside it. */
+   centred in it sits on the line of the corner button beside it.
+   Scrolling past the title slides it down (transform, .show). The sidebar moves
+   it sideways with the text already, so for that it only fades: sliding down as
+   well, it would cross the page at a slant. Its title comes after it and leaves
+   before it, so as never to show on top of the text. Out of sight it is put above the
+   screen (translate), as what sits under it asks where it ends. */
 export const CSS_BAR = `
 .topbar{position:fixed;top:0;left:var(--rail);right:0;z-index:6;pointer-events:none;visibility:hidden;
   display:flex;height:56px;background:var(--bg);padding-right:var(--notes);
-  border-bottom:1px solid var(--line);transform:translateY(-101%);transition:transform .2s ease,visibility 0s .2s}
-.collapsed .topbar.show{transform:none;visibility:visible;transition:transform .2s ease,visibility 0s}
+  border-bottom:1px solid var(--line);transform:translateY(-101%);translate:0 -101%;opacity:0;
+  transition:opacity var(--quick),translate 0s var(--quick),visibility 0s var(--quick)}
+.topbar.show{transform:none}
+.collapsed .topbar{opacity:1;translate:none;transition:transform .2s ease,opacity var(--quick) .06s,visibility 0s .2s}
+.collapsed .topbar.show{visibility:visible;transition:transform .2s ease,opacity var(--quick) .06s,visibility 0s}
 .topbar-in{display:flex;align-items:center;min-width:0;width:100%;
   max-width:var(--column);margin-inline:auto;padding:0 var(--gutter)}
-.topbar b{font-size:13px;line-height:20px;font-weight:var(--strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar b{font-size:13px;line-height:20px;font-weight:var(--strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  opacity:0;transition:opacity .05s}
+.collapsed .topbar b{opacity:1;transition:opacity .14s .14s}
 @media print{.topbar{display:none}}
 `;
 
@@ -1099,7 +1109,7 @@ export const CSS_CALM = `
 @media (prefers-reduced-motion:reduce){
   :root{--move:0s}
   .layout.anim,.settling .layout,.anim .side,.anim.collapsed .side,.anim:not(.collapsed) .main,
-  .topbar,.collapsed .topbar.show{transition:none}
+  .topbar,.collapsed .topbar,.collapsed .topbar.show{transition:none}
   .anim .side-btn,.anim.collapsed .side-btn{transition:background .15s,color .15s}
   .cmt-add,.cmt-toast{translate:none!important}
   .lightbox-stage,:active{scale:none!important}
