@@ -8,10 +8,10 @@
 export const LIVE_CSS = `
 .live{position:fixed;right:16px;bottom:16px;z-index:12;display:flex;align-items:center;gap:7px;
   max-width:min(520px,calc(100vw - 32px));padding:3px 10px 3px 8px;border:1px solid var(--line);
-  border-radius:var(--r);background:var(--bg);color:var(--muted);font-size:12px;line-height:20px;transition:border-color .2s,color .2s}
+  border-radius:var(--r);background:var(--bg);color:var(--muted);font-size:12px;line-height:20px;transition:border-color .2s,color .2s,background .2s}
 .live.calm{right:2px;bottom:2px;padding:1px;border-color:transparent;background:none}
 .live.calm .live-msg{display:none}
-.live-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.live-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent);transition:background .2s}
 .live.off .live-dot{background:var(--faint)}
 .live-msg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .live.go{cursor:pointer}
@@ -24,7 +24,9 @@ export const LIVE_CSS = `
 @keyframes dc-changed{
   0%,30%{background-color:var(--accent-soft);box-shadow:0 0 0 4px var(--accent-soft)}
   100%{background-color:transparent;box-shadow:0 0 0 4px transparent}}
-.diagram.dc-redraw .diagram-out{opacity:.45;transition:opacity .2s}
+.diagram-out{transition:opacity .2s}
+.diagram.dc-redraw .diagram-out{opacity:.45}
+@starting-style{.diagram.dc-redraw .diagram-out{opacity:1}}
 @media print{.live{display:none}}
 `;
 
@@ -37,15 +39,19 @@ export const LIVE_JS = String.raw`
   /* ---------------- the pill ---------------- */
 
   var pill = document.createElement('div');
-  pill.className = 'live';
+  pill.className = 'live calm';
   pill.innerHTML = '<span class="live-dot"></span><span class="live-msg"></span>';
   document.body.appendChild(pill);
-  var msg = pill.querySelector('.live-msg');
+  var msg = pill.querySelector('.live-msg'), dot = pill.querySelector('.live-dot');
   var action = null, calm = 0, failing = false, down = false;
 
+  // the dot goes from the corner to the head of what is said, and back
   function say(text, cls, onClick, ms){
+    var was = dot.getBoundingClientRect(), news = msg.textContent !== text;
     pill.className = 'live' + (cls ? ' ' + cls : '') + (onClick ? ' go' : '');
     msg.textContent = text;
+    window.__motion.glide(dot, was.left, was.top);
+    if (news) window.__motion.fadeIn(msg);
     pill.title = onClick ? 'Show me' : (cls === 'bad' ? '' : 'Live: rebuilt on every save');
     action = onClick || null;
     clearTimeout(calm);

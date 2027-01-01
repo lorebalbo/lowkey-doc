@@ -3046,6 +3046,8 @@ export const DIAGRAMS_JS = String.raw`
     var want = force || engineFor(code);
     if (fig.dataset.drawn === want) return Promise.resolve();
     fig.dataset.drawn = want;
+    var out = fig.querySelector('.diagram-out');
+    if (out.firstChild) fig._shown = true;      // the drawing an edited one replaces
     var kind = cleanKind(code);
     var done;
     if (want === 'clean' && kind && canClean(kind)){
@@ -3061,7 +3063,11 @@ export const DIAGRAMS_JS = String.raw`
       if (note) note.remove();
       done = renderMermaid(fig, code);
     }
-    return done;
+    // the first drawing fades in; one made again, for a width or a font, is just there
+    return done.then(function(){
+      if (!fig._shown) window.__motion.fadeIn(out);
+      fig._shown = true;
+    });
   }
 
   function drawAll(scope){
@@ -3254,6 +3260,7 @@ export const DIAGRAMS_JS = String.raw`
   }
 
   function glide(svg, was, key){
+    if (window.__motion.calm()) return;
     var vb = svg.viewBox && svg.viewBox.baseVal, box = svg.getBoundingClientRect();
     if (!vb || !vb.width || !box.width) return;
     var k = box.width / vb.width, moving = [];

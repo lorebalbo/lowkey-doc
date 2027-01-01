@@ -578,6 +578,7 @@ mark{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--ink
   .has-notes>.cmt-layer::after{content:"";position:absolute;top:0;right:0;width:1px;height:1px;scroll-snap-align:end}
   .side{position:fixed;inset:0;z-index:7;background:var(--bg);border-right:0}
   .layout:not(.collapsed) .main{visibility:hidden}
+  .anim:not(.collapsed) .main{transition:visibility 0s .28s}    /* once the list is over it */
   .item,.sub{padding-block:10px}
   .sub::after{top:16px}
   .subs::before{top:20px;bottom:20px}
@@ -856,15 +857,22 @@ svg.dg .dg-node.on-light .dg-er-key,svg.dg .dg-node.on-dark .dg-er-key{fill:var(
 
 export const CSS_LIGHTBOX = `
 .lightbox{position:fixed;inset:0;z-index:50;display:none;background:color-mix(in srgb,var(--bg) 95%,transparent);
-  backdrop-filter:blur(8px);cursor:grab}
-.lightbox.on{display:block}
+  backdrop-filter:blur(8px);cursor:grab;opacity:0;pointer-events:none;
+  transition:opacity var(--fade),display var(--fade) allow-discrete}
+.lightbox.on{display:block;opacity:1;pointer-events:auto}
 .lightbox.drag{cursor:grabbing}
-.lightbox-stage{position:absolute;top:50%;left:50%;transform-origin:center;will-change:transform}
+/* centred and opened by properties of their own: the transform is the zoom and the pan */
+.lightbox-stage{position:absolute;top:50%;left:50%;translate:-50% -50%;scale:.98;transform-origin:center;will-change:transform;
+  transition:scale var(--fade) var(--ease)}
+.lightbox-stage.eased{transition:scale var(--fade) var(--ease),transform var(--move) var(--ease)}
+.lightbox.on .lightbox-stage{scale:1}
+@starting-style{.lightbox.on{opacity:0}.lightbox.on .lightbox-stage{scale:.98}}
 .lightbox-stage svg{max-width:none}
 .lightbox-bar{position:absolute;top:16px;right:18px;display:flex;gap:6px;align-items:center;
   font-size:12px;color:var(--muted)}
 .lightbox-bar button{padding:4px 12px;font:inherit;font-size:12px;background:var(--surface);
-  border:1px solid var(--line-2);border-radius:var(--r);color:var(--ink);cursor:pointer}
+  border:1px solid var(--line-2);border-radius:var(--r);color:var(--ink);cursor:pointer;
+  transition:background var(--quick),scale var(--quick)}
 .lightbox-bar button:hover{background:var(--surface-2)}
 `;
 

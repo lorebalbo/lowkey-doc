@@ -113,6 +113,7 @@ export const APP_JS = String.raw`
     var r = parseHash();
     if (r && phone()){
       closeSettings(true);
+      if (current !== null) layout.classList.add('anim');    // as the button slides it, but not on load
       setSide(true);
     }
     var id = r && byId[r.id] ? r.id : (recall('last') || docs[0].id);
@@ -121,8 +122,8 @@ export const APP_JS = String.raw`
   }
 
   function show(id, anchor){
-    var d = byId[id], first = current === null;
-    if (current !== id){
+    var d = byId[id], first = current === null, turned = current !== id;
+    if (turned){
       current = id;
       onId = null;
       keep('last', id);
@@ -130,6 +131,7 @@ export const APP_JS = String.raw`
       light(null);    // a document is kept once built: left lit, it would light again on its return
       main.textContent = '';
       main.appendChild(bodyFor(d));
+      if (!first) motion.fadeIn(main.firstChild);
 
       var rows = [].slice.call(nav.querySelectorAll('.item')), turn = function(){
         rows.forEach(function(n){
@@ -149,8 +151,8 @@ export const APP_JS = String.raw`
       paintReviews();
       watch();
     }
-    if (anchor && reveal(anchor, false)) return;
-    if (!anchor) window.scrollTo(0, 0);
+    if (anchor && reveal(anchor, !turned)) return;
+    if (!anchor){ if (turned) window.scrollTo(0, 0); else goTo(main.querySelector('.head')); }
     requestAnimationFrame(sync);
   }
 
@@ -238,12 +240,12 @@ export const APP_JS = String.raw`
   }
 
   var revealed = null;   // the heading last jumped to, for sync() at the foot of the page
-  function reveal(id, smooth){
+  function reveal(id, here){      // here: in the document already open
     var t = document.getElementById(id);
     if (!t) return false;
     revealed = id;
     unfoldTo(t);
-    t.scrollIntoView(smooth ? { behavior: 'smooth' } : undefined);
+    if (here) goTo(t); else t.scrollIntoView();
     var head = t.closest('.sec-head');    // the heading, or an <a id> the author put in it
     if (head) light(head.parentNode);
     requestAnimationFrame(sync);   // at the foot of the page nothing scrolls, so no scroll event would
@@ -517,11 +519,14 @@ export const APP_JS = String.raw`
   var zoomLabel = document.getElementById('zoom-label');
   var scale = 1, tx = 0, ty = 0, dragging = false, sx = 0, sy = 0, moved = false;
 
-  function apply(){
-    stage.style.transform = 'translate(-50%,-50%) translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')';
+  // eased: a step of the buttons. The wheel and a drag keep up with the hand, and
+  // an entity opened from here is measured where the drawing ends up.
+  function apply(eased){
+    stage.classList.toggle('eased', !!eased);
+    stage.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')';
     zoomLabel.textContent = Math.round(scale * 100) + '%';
   }
-  function zoom(mult){ scale = Math.min(8, Math.max(.2, scale * mult)); apply(); }
+  function zoom(mult, eased){ scale = Math.min(8, Math.max(.2, scale * mult)); apply(eased); }
 
   // The diagram shown full size is a copy; it remembers the one on the page, so
   // a change made from the copy (an entity opened) can be made to the original.
@@ -551,7 +556,11 @@ export const APP_JS = String.raw`
     scale = Math.min(2, Math.max(Math.min(fitW, fitH), Math.min(.75, fitW)));
     tx = 0; ty = 0; apply();
   }
-  function closeBox(){ box.classList.remove('on'); stage.innerHTML = ''; }
+  function closeBox(){ box.classList.remove('on'); }
+  // emptied once it has faded out, unless it was opened again on the way
+  box.addEventListener('transitionend', function(e){
+    if (e.target === box && !box.classList.contains('on')) stage.innerHTML = '';
+  });
   window.__lightbox = openBox;
   // a redrawn diagram replaces the one on view, at the same zoom and pan...
   openBox.swap = function(svg){
@@ -578,8 +587,8 @@ export const APP_JS = String.raw`
   });
   box.addEventListener('pointerup', function(){ dragging = false; box.classList.remove('drag'); });
   box.addEventListener('wheel', function(e){ e.preventDefault(); zoom(e.deltaY < 0 ? 1.042 : 1 / 1.042); }, { passive: false });
-  document.getElementById('zoom-in').addEventListener('click', function(){ zoom(1.25); });
-  document.getElementById('zoom-out').addEventListener('click', function(){ zoom(1 / 1.25); });
+  document.getElementById('zoom-in').addEventListener('click', function(){ zoom(1.25, true); });
+  document.getElementById('zoom-out').addEventListener('click', function(){ zoom(1 / 1.25, true); });
   document.getElementById('zoom-close').addEventListener('click', closeBox);
 
   /* ---------------- events ---------------- */
@@ -1823,7 +1832,7 @@ export const APP_JS = String.raw`
     if (!n || !n.isConnected) return;
     if (hold) hold.stop();
     unfoldTo(n);
-    n.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    goTo(n, 'center');
     n.classList.remove('dc-changed');
     void n.offsetWidth;
     n.classList.add('dc-changed');
