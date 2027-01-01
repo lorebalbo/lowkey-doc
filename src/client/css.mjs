@@ -175,8 +175,9 @@ a{color:inherit;text-decoration:none}
   --notes:max(0px,calc(var(--beside) - var(--side-room)));
   --spill:min(420px,calc(var(--side-room) + var(--notes) - 32px))}
 .layout.collapsed{--rail:0px}
-/* no comments in the project, or the reader has them off: no room kept for them */
-.layout.no-notes{--beside:0px}
+/* no comments in the project, or the reader has them off: no room kept for them
+   past the least there is anyway, so that easing to it moves the text all the way */
+.layout.no-notes{--beside:var(--gutter)}
 /* Hiding the sidebar slides it out whole: its column closes while the
    sidebar moves left by as much, so nothing in it squeezes on the way out.
    Only a toggle the reader makes is animated (.anim), never the state a page
