@@ -277,13 +277,16 @@ a{color:inherit;text-decoration:none}
 .item:hover:has(.caret)>.rv-mark{opacity:0}
 .item.open .caret{transform:rotate(90deg)}
 
-/* sections: a hairline rail with one node per heading */
-.subs{display:none;position:relative;margin:4px 0 12px}
-.subs::before{content:"";position:absolute;left:11.5px;top:14px;bottom:14px;width:1px;background:var(--line-2)}
+/* sections: one node per heading, and a hairline from each to the next one shown,
+   so that it ends at the last node however many lines that heading takes */
+.subs{display:none;margin:4px 0 12px}
 .item.open+.subs{display:block}
 .subs:empty{margin-top:0}
 .sub{position:relative;display:flex;align-items:flex-start;padding:4px 8px 4px 28px;border-radius:var(--r);
   color:var(--muted);cursor:pointer;transition:color .12s,background .12s}
+.sub[hidden]{display:none}
+.sub::before{position:absolute;left:11.5px;top:14px;height:100%;width:1px;background:var(--line-2)}
+.sub:has(~ .sub:not([hidden]))::before{content:""}
 .sub::after{content:"";position:absolute;left:8px;top:10px;width:8px;height:8px;
   border-radius:50%;background:var(--bg);border:1px solid rgb(var(--wash) / .38);transition:background .15s,border-color .15s}
 .sub:hover{color:var(--ink);background:var(--hover)}
@@ -594,7 +597,7 @@ mark{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--ink
   .anim:not(.collapsed) .main{transition:visibility 0s .28s}    /* once the list is over it */
   .item,.sub{padding-block:10px}
   .sub::after{top:16px}
-  .subs::before{top:20px;bottom:20px}
+  .sub::before{top:20px}
   .head{padding-top:64px}
   .doc code,.lede code{white-space:normal;overflow-wrap:anywhere}
 }

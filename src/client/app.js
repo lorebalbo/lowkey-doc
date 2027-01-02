@@ -649,14 +649,14 @@
       if (!q){
         item.style.display = '';
         item.classList.toggle('open', d.id === current);
-        subs.querySelectorAll('.sub').forEach(function(s){ s.style.display = ''; });
+        subs.querySelectorAll('.sub').forEach(function(s){ s.hidden = false; });
         return;
       }
       var hitDoc = (d.title + ' ' + d.file).toLowerCase().indexOf(q) >= 0;
       var hitSub = 0;
       subs.querySelectorAll('.sub').forEach(function(s){
         var on = s.textContent.toLowerCase().indexOf(q) >= 0;
-        s.style.display = (hitDoc || on) ? '' : 'none';
+        s.hidden = !(hitDoc || on);
         if (on) hitSub++;
       });
       item.style.display = (hitDoc || hitSub) ? '' : 'none';
