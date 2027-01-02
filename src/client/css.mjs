@@ -162,17 +162,14 @@ a{color:inherit;text-decoration:none}
    leaves the text a column to be read in. Comments are written at the right of
    the text at every width, so the right margin is never less than --beside, the
    room they take: 288px where there is plenty, 200px where there is not. --notes
-   is the part of it --side-room does not already give. --spill is how far a
-   diagram or a wide table may run past the text, into that room, short of the
-   edge. They are set here, not on the root, as a hidden sidebar changes --rail
-   here. */
+   is the part of it --side-room does not already give. They are set here, not
+   on the root, as a hidden sidebar changes --rail here. */
 .layout{display:grid;grid-template-columns:var(--rail) 1fr;min-height:100vh;
   --area:calc(100vw - var(--rail));
   --beside:clamp(200px,calc(var(--area) * .288),288px);
   --side-room:max(var(--gutter),min(var(--margin),(var(--area) - 320px) / 2,var(--area) - 320px - var(--beside)));
   --column:calc(100% - var(--side-room) * 2 + var(--gutter) * 2);
-  --notes:max(0px,calc(var(--beside) - var(--side-room)));
-  --spill:min(420px,calc(var(--side-room) + var(--notes) - 32px))}
+  --notes:max(0px,calc(var(--beside) - var(--side-room)))}
 .layout.collapsed{--rail:0px}
 /* no comments in the project, or the reader has them off: no room kept for them
    past the least there is anyway, so that easing to it moves the text all the way */
@@ -387,13 +384,12 @@ h4.sec-head,h5.sec-head,h6.sec-head{margin:0;font-size:15px;font-weight:var(--st
 .h-anchor:hover{color:var(--ink)}
 /* The section a link led to: a ring lights up round it and fades away, so
    which part of the page the link meant is never a guess. It stands off the
-   text on every side - on the left past the numbers hanging in the margin, on
-   the right past a diagram spilling out of the column - by --lit-l and
-   --lit-r, measured when it is lit. It sits behind the section, so the text,
+   text on every side, on the left past the numbers hanging in the margin by
+   --lit-l, measured when it is lit. It sits behind the section, so the text,
    and every box with a face of its own, stays on top of it. */
 .sec.is-lit{position:relative;isolation:isolate}
 .sec.is-lit::after{content:"";position:absolute;z-index:-1;pointer-events:none;
-  top:-14px;bottom:-14px;left:calc(0px - var(--lit-l,16px));right:calc(0px - var(--lit-r,16px));
+  top:-14px;bottom:-14px;left:calc(0px - var(--lit-l,16px));right:-16px;
   border:1px solid var(--accent-ring);border-radius:var(--r);
   animation:sec-lit 2.4s ease-in-out both}
 @keyframes sec-lit{0%{opacity:0}16%,48%{opacity:1}100%{opacity:0}}
@@ -459,16 +455,15 @@ h4.sec-head,h5.sec-head,h6.sec-head{margin:0;font-size:15px;font-weight:var(--st
 .doc img{max-width:100%;border-radius:var(--r)}
 
 /* ---- code ---- */
-/* a block with long lines runs past the text, as a table does, before it scrolls */
-.code-wrap{position:relative;margin:0 0 20px;width:max-content;min-width:100%;max-width:calc(100% + var(--spill))}
+.code-wrap{position:relative;margin:0 0 20px}
 .code-lang{position:absolute;top:8px;left:16px;font-size:12px;line-height:20px;color:var(--faint);pointer-events:none}
 pre.code{margin:0;padding:12px 16px;overflow-x:auto;max-width:100%;background:var(--surface);
   border:1px solid var(--line);border-radius:var(--r)}
 .code-lang+pre.code{padding-top:32px}
 
 /* ---- tables ---- */
-/* a table is as wide as the text, and runs past it only as far as its cells ask */
-.table-wrap{margin:0 0 20px;overflow-x:auto;width:max-content;min-width:100%;max-width:calc(100% + var(--spill));background:var(--surface);
+/* a table is as wide as the text, and scrolls inside its box if its cells ask for more */
+.table-wrap{margin:0 0 20px;overflow-x:auto;background:var(--surface);
   border:1px solid var(--line);border-radius:var(--r)}
 table{border-collapse:collapse;width:100%;font-size:13px;line-height:20px}
 th,td{padding:8px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
@@ -582,7 +577,7 @@ mark{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--ink
 @media screen and (max-width:820px){
   :root{--gutter:20px;--side:100vw;--rail:0px}
   :root:has(.layout:not(.collapsed)){overflow:hidden}
-  .layout{grid-template-columns:minmax(0,1fr);--column:100%;--notes:0px;--spill:0px}
+  .layout{grid-template-columns:minmax(0,1fr);--column:100%;--notes:0px}
   /* Text and comments cannot be read side by side here, so the text has the
      screen, the comments the room past its right edge, and a swipe, or a tap on
      the words a comment is about, slides from one to the other. */
@@ -612,7 +607,7 @@ mark{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--ink
 @media print{
   .side,.side-btn{display:none}.layout{grid-template-columns:1fr}
   /* paper has margins of its own */
-  .layout{--column:calc(640px + var(--gutter) * 2);--notes:0px;--spill:0px}
+  .layout{--column:calc(640px + var(--gutter) * 2);--notes:0px}
   .main{overflow:visible}.body-wrap.has-notes{width:auto;padding-right:0}
   .head{padding-top:0}
   .doc pre.code code,.doc .http-body code{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -689,11 +684,6 @@ export const CSS_DIAGRAM = `
 .diagram.is-folded:not(.is-folding) .diagram-out,.diagram.is-folded:not(.is-folding) .diagram-note{display:none}
 .diagram.is-folded .diagram-btn:not([data-act=fold]){opacity:0;visibility:hidden}
 @media print{.diagram.is-folded{display:none}.diagram-bar{display:none}}
-
-/* A diagram is allowed past the text column - the point of the column is to
-   keep prose readable, and a diagram is not prose. It runs over the margin the
-   comments are written in, and they keep clear of it (place() in app.js). */
-.diagram{width:calc(100% + var(--spill));max-width:none}
 
 /* ---- the clean renderer ----
    Nothing here is decoration. Every rule exists so a reader can answer one of
@@ -925,9 +915,6 @@ export const CSS_CMT = `
   transition:opacity var(--fade),display var(--fade) allow-discrete}
 .cmt-note.going{pointer-events:none}
 .cmt-note[hidden],.cmt-note.bare:not(.on){display:none;opacity:0;pointer-events:none}
-/* a table or a block of code with a comment on it stays in the column, so the
-   comment can sit level with its line */
-.table-wrap.has-cmt,.code-wrap.has-cmt{max-width:100%}
 .cmt-text{white-space:pre-wrap;overflow-wrap:anywhere}
 .cmt-note>.cmt-text{cursor:pointer}
 .cmt-note{scroll-margin:72px 0 16px}

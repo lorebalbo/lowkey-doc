@@ -265,14 +265,12 @@
     lit = sec;
     if (!sec) return;
     var box = sec.getBoundingClientRect(), area = main.getBoundingClientRect();
-    var l = box.left, r = box.right;
-    sec.querySelectorAll('.sec-gut,.diagram,.table-wrap').forEach(function(n){
+    var l = box.left;
+    sec.querySelectorAll('.sec-gut').forEach(function(n){
       if (!n.offsetParent) return;                    // inside a folded section
-      var b = n.getBoundingClientRect();
-      l = Math.min(l, b.left); r = Math.max(r, b.right);
+      l = Math.min(l, n.getBoundingClientRect().left);
     });
     sec.style.setProperty('--lit-l', Math.round(box.left - Math.max(area.left + 4, l - 16)) + 'px');
-    sec.style.setProperty('--lit-r', Math.round(Math.min(area.right - 4, r + 16) - box.right) + 'px');
     void sec.offsetWidth;                             // lit again: the fade starts over
     sec.classList.add('is-lit');
   }
@@ -925,10 +923,6 @@
       made[0].tabIndex = 0;
       made[0].setAttribute('role', 'button');
     }
-    made.forEach(function(m){
-      var box = m.closest('.table-wrap,.code-wrap');
-      if (box) box.classList.add('has-cmt');
-    });
     return made;
   }
 
@@ -958,7 +952,6 @@
       p.removeChild(m);
     });
     body.normalize();
-    body.querySelectorAll('.has-cmt').forEach(function(b){ b.classList.remove('has-cmt'); });
     layer.textContent = '';
     var fold = wrap.querySelector('.cmt-fold');
     if (fold) fold.remove();
@@ -1101,10 +1094,9 @@
   function away(mark){ return !!mark && (inShut(mark) || !mark.offsetParent); }
 
   // Every note goes level with the line it is about. One that would cover the
-  // note above it moves down until it is clear, and one that would cover a
-  // diagram or a table that runs into the margin goes over or under it, whichever
-  // is nearer. The one being read or written keeps its line, and those above it
-  // move up instead, as long as there is somewhere to go.
+  // note above it moves down until it is clear. The one being read or written
+  // keeps its line, and those above it move up instead, as long as there is
+  // somewhere to go.
   function place(){
     var wrap = main.querySelector('.body-wrap'), body = main.querySelector('.doc'), layer = layerEl();
     if (!wrap || !body || !layer) return;
@@ -1142,25 +1134,13 @@
       var folding = fold.querySelector('.is-folding');
       if (folding) lowest += (goneOpen ? folding.scrollHeight : 0) - folding.offsetHeight;
     }
-    var boxes = [].filter.call(body.querySelectorAll('.diagram,.table-wrap,.code-wrap,img'), function(b){ return !inShut(b); })
-      .map(function(b){ return b.getBoundingClientRect(); })
-      .filter(function(b){ return b.height && b.right - wr.left > x - 8; })
-      .map(function(b){ return [b.top - wr.top - 12, b.bottom - wr.top + 12]; });
-    var clear = function(y, h, up){
-      (up ? boxes.slice().reverse() : boxes).forEach(function(b){ if (y < b[1] && y + h > b[0]) y = up ? b[0] - h : b[1]; });
-      return y;
-    };
-    var free = function(y, h, least){
-      var under = clear(Math.max(y, least), h), over = clear(Math.max(y, least), h, true);
-      return over >= least && y - over < under - y ? over : under;
-    };
     var list = notes.map(function(n){
       var at = n._mark ? n._mark.getClientRects()[0] : dr;
       return { n: n, y: at.top - wr.top + 1, h: n.offsetHeight };
     }).sort(function(a, b){ return a.y - b.y; });
     var down = function(from, y){
       for (var i = from; i < list.length; i++){
-        list[i].top = free(list[i].y, list[i].h, y);
+        list[i].top = Math.max(list[i].y, y);
         y = list[i].top + list[i].h + NOTE_SPACE;
       }
     };
@@ -1169,10 +1149,10 @@
     var k = -1;
     list.forEach(function(e, i){ if (e.n.matches('.writing') || (k < 0 && e.n.matches('.on'))) k = i; });
     if (k > 0){
-      var keepAt = free(list[k].y, list[k].h, lowest), y = keepAt, tops = [];
-      if (list[k].top > keepAt && keepAt >= lowest){
+      var keepAt = Math.max(list[k].y, lowest), y = keepAt, tops = [];
+      if (list[k].top > keepAt){
         for (var i = k - 1; i >= 0; i--){
-          tops[i] = clear(Math.min(list[i].top, y - NOTE_SPACE - list[i].h), list[i].h, true);
+          tops[i] = Math.min(list[i].top, y - NOTE_SPACE - list[i].h);
           y = tops[i];
         }
         if (y >= lowest){
@@ -1905,23 +1885,14 @@
     changed();
   }
 
-  var GAP = 4, SHORTEST = 32, ACROSS = '.diagram,.table-wrap';
-  var guideHover = false, onGuide = false, dragEdge = '', segs = [];
+  var GAP = 4;
+  var guideHover = false, onGuide = false, dragEdge = '';
   var guideMeasure = guide.querySelector('b'), guideN = document.getElementById('mguide-n');
+  var guideL = guide.insertBefore(document.createElement('i'), guideMeasure);
+  var guideR = guide.insertBefore(document.createElement('i'), guideMeasure);
+  guideL.setAttribute('data-edge', 'l');
+  guideR.setAttribute('data-edge', 'r');
 
-  function openRuns(x, h){
-    var cuts = bar.classList.contains('show') ? [[0, bar.getBoundingClientRect().bottom + 6]] : [];
-    [].forEach.call(main.querySelectorAll(ACROSS), function(el){
-      var r = el.getBoundingClientRect();
-      if (r.left < x && r.right > x && r.bottom > 0 && r.top < h) cuts.push([r.top - 10, r.bottom + 10]);
-    });
-    cuts.sort(function(a, b){ return a[0] - b[0]; });
-    var runs = [], y = 0;
-    cuts.forEach(function(c){ if (c[0] > y) runs.push([y, c[0]]); y = Math.max(y, c[1]); });
-    if (y < h) runs.push([y, h]);
-    return runs.filter(function(r){ return r[1] - r[0] >= SHORTEST; });
-  }
-  function longest(runs){ return runs.reduce(function(a, b){ return b[1] - b[0] > a[1] - a[0] ? b : a; }, [0, 0]); }
   function drawGuide(){
     // closed, they still go with the text while they fade out
     var t = (setOpen || guide.getClientRects().length) && textEdges();
@@ -1930,22 +1901,17 @@
     var a = document.activeElement;
     var hot = guideHover || onGuide || !!dragEdge || (setMargins.contains(a) && a.matches(':focus-visible'));
     guide.classList.toggle('hot', hot);
-    var h = innerHeight, n = 0, lx = Math.round(t.left) - GAP - 1, rx = Math.round(t.right) + GAP;
-    var left = openRuns(lx, h), right = openRuns(rx, h), run = longest(left);
+    // from under the top bar, when it shows, to the foot of the window
+    var top = bar.classList.contains('show') ? Math.max(0, bar.getBoundingClientRect().bottom + 6) : 0, h = innerHeight - top;
+    var lx = Math.round(t.left) - GAP - 1, rx = Math.round(t.right) + GAP;
     // with the comments' margin beside it the text is not in the middle, and a
     // drag of its right edge would throw the left one as far in: the left one drags
     var even = Math.abs((t.areaRight - t.right) - (t.left - t.area)) < 4;
-    [['l', lx, left, run], ['r', rx, right, longest(right)]].forEach(function(g){
-      g[2].forEach(function(r){
-        var i = segs[n++] || (segs[n - 1] = guide.insertBefore(document.createElement('i'), guideMeasure));
-        i.setAttribute('data-edge', g[0]);
-        i.className = g[0] === 'r' && !even ? 'still' : r === g[3] ? 'grip' : '';
-        i.style.cssText = 'left:' + g[1] + 'px;top:' + r[0] + 'px;height:' + (r[1] - r[0]) + 'px';
-      });
-    });
-    for (var k = n; k < segs.length; k++) segs[k].style.cssText = 'display:none';
-    guideMeasure.style.cssText = !run[1] ? 'display:none'
-      : 'left:' + t.area + 'px;width:' + (lx - t.area) + 'px;top:' + Math.round((run[0] + run[1]) / 2) + 'px';
+    guideL.className = 'grip';
+    guideR.className = even ? 'grip' : 'still';
+    guideL.style.cssText = 'left:' + lx + 'px;top:' + top + 'px;height:' + h + 'px';
+    guideR.style.cssText = 'left:' + rx + 'px;top:' + top + 'px;height:' + h + 'px';
+    guideMeasure.style.cssText = 'left:' + t.area + 'px;width:' + (lx - t.area) + 'px;top:' + Math.round(top + h / 2) + 'px';
     guideN.textContent = Math.round(t.left - t.area) + ' px';
   }
   var guideFrame = 0;
